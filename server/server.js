@@ -315,7 +315,14 @@ async function consturctServer(moduleDefs) {
    * 绕过缓存的方式：在请求 URL 后附加不同的 timestamp 参数，
    * 例如: /personal/fm?timestamp=1691256061923
    */
-  app.use(cache('2 minutes', (_, res) => res.statusCode === 200));
+  app.use(cache('2 minutes', (req, res) => {
+    if (res.statusCode !== 200) return false;
+    // 登录轮询类接口必须实时。曾经因为这里被缓存，客户端扫码后一直拿到
+    // 第一次的 status=1（等待扫码），表现为"扫了没反应"。
+    const url = (req && (req.originalUrl || req.url || req.path)) || '';
+    if (url.includes('/login/qr') || url.includes('/login/qq/qr')) return false;
+    return true;
+  }));
 
   /**
    * ============================================================

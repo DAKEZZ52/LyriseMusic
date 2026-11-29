@@ -1,0 +1,8 @@
+﻿{
+    "versionCode":  1,
+    "versionName":  "1.0",
+    "apkUrl":  "https://github.com/DAKEZZ52/LyriseMusic/releases/download/android-v1.0/Lyrise-1.0.apk",
+    "apkApiUrl":  "https://api.github.com/repos/DAKEZZ52/LyriseMusic/releases/assets/807580111",
+    "changelog":  "首个正式版\n· 首页每日推荐、推荐歌单、排行榜\n· 播放页：黑胶唱片、歌词、评论、关注歌手\n· 扫码/手机号/QQ 三种登录\n· 下载管理、本地音乐、会员领取\n· 播放记忆：重开后接着上次那首",
+    "force":  false
+}
