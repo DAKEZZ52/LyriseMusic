@@ -920,9 +920,11 @@ onUnmounted(() => {
   height: 100%;
   align-items: center;
   /* 整行（导航 / 搜索 / 工具 / 窗口控制）上移，贴合原生标题栏按钮的水平线。
-     用相对定位而不是改高度：标题栏高度和页面起始位置都不受影响。 */
+     用相对定位而不是改高度：标题栏高度和页面起始位置都不受影响。
+     上移量从 16px 收到 8px——搜索框加到 38px 高之后，16px 会把
+     它顶到上边缘，现在是按新的行高重新找的平衡点。 */
   position: relative;
-  top: -16px;
+  top: -8px;
 }
 
 .titlebar-nav {
@@ -966,9 +968,14 @@ onUnmounted(() => {
 }
 
 /* 搜索区域：居中 */
+/* 主视觉搜索框：比原来更高更宽，带描边和轻投影，
+   在标题栏上是明确的第一层级，不再跟工具按钮糊在一起。 */
 .tb-search {
-  flex: 0 1 360px;
-  max-width: 360px;
+  /* 不要用 transform 做位移：它不改变 flex 占位，视觉上会直接
+     压到右边的工具按钮上。想让搜索框靠右，靠下面 .titlebar-tools
+     的左边距来推——那样是真实布局位移，不会重叠。 */
+  flex: 0 1 440px;
+  max-width: 440px;
   margin: 0 auto;
   position: relative;
   display: flex;
@@ -992,7 +999,9 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin: 0 12px;
+  /* 左边留 40（原 12）：搜索框居中定位不变，但右侧被推远，
+     视觉上等于搜索框往右挪了一截，且不会盖住这些按钮。 */
+  margin: 0 12px 0 40px;
   position: relative;
   z-index: 10;
   flex-shrink: 0;
@@ -1003,21 +1012,33 @@ onUnmounted(() => {
   min-width: 0;
   display: flex;
   align-items: center;
-  height: 30px;
-  border-radius: 10px;
+  height: 38px;
+  border-radius: 12px;
   background: var(--control-muted-bg);
-  padding: 0 4px 0 10px;
-  transition: all 0.2s ease;
-  border: 1px solid transparent;
+  padding: 0 6px 0 12px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+  /* 常驻描边 + 轻投影：平时也有边框，不靠 hover 才显示 */
+  border: 1px solid color-mix(in srgb, var(--text-main) 13%, transparent);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.045),
+    0 2px 8px rgba(0, 0, 0, 0.028);
 }
 .tb-search-input-wrap:hover:not(:focus-within) {
-  border-color: color-mix(in srgb, var(--text-main) 20%, transparent);
+  border-color: color-mix(in srgb, var(--text-main) 24%, transparent);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.06),
+    0 4px 12px rgba(0, 0, 0, 0.04);
 }
 
 .tb-search-input-wrap:focus-within {
   background: var(--control-muted-bg);
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 12%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--color-primary) 14%, transparent),
+    0 2px 10px rgba(0, 0, 0, 0.05);
 }
 
 .tb-search-icon {

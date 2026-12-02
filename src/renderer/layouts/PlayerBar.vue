@@ -554,7 +554,7 @@ onUnmounted(() => {
         </div>
 
         <!-- 进度条系统 - 动态伸缩至最大值 -->
-        <div class="w-full max-w-120 flex items-center gap-3 px-1 h-3.5 min-w-0">
+        <div class="w-full flex items-center gap-3 px-1 h-3.5 min-w-0">
           <span
             class="text-[13.5px] font-medium text-text-main/50 w-10 shrink-0 text-right tabular-nums"
             >{{
