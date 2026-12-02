@@ -1,5 +1,5 @@
 import { MAIN_WINDOW_DEFAULT_SIZE } from '../windowSizing';
-import { DEFAULT_WINDOW_BACKGROUND, type WindowBackground } from '../../shared/windowBackground';
+import type { WindowBackground } from '../../shared/windowBackground';
 import type { CloseBehavior, ThemeMode } from '../../shared/app';
 import type { DesktopLyricSettings } from '../../shared/desktopLyric';
 import { DEFAULT_DESKTOP_LYRIC_SETTINGS } from '../../shared/desktopLyric';
@@ -56,7 +56,8 @@ export type DesktopLyricPersistedSettings = DesktopLyricSettings & {
 export const DEFAULT_MAIN_APP_SETTINGS: MainAppSettings = {
   closeBehavior: 'tray',
   theme: 'system',
-  windowBackground: { ...DEFAULT_WINDOW_BACKGROUND },
+  // 默认开毛玻璃：Win11 上观感最好，受不了的用户自己切「关闭」。
+  windowBackground: { enabled: true, transparency: 0, frosted: true, color: '' },
   windowZoomLevel: 0,
   rememberWindowSize: true,
   preventSleep: true,
@@ -97,8 +98,40 @@ const mergeObject = <T extends Record<string, unknown>>(defaults: T, saved: Part
     ...(saved ?? {}),
   }) as T;
 
+/**
+ * 老配置的一次性迁移：把「窗口背景效果＝关闭」迁到毛玻璃。
+ *
+ * 之前默认是关闭，改代码只影响新装用户；已经存过配置的不会变。
+ * 用 kv 里一个独立标记做闸门，保证只迁一次——用户手动切回关闭后
+ * 不会再被强行改回去。
+ */
+const WINDOW_FROST_MIGRATION_KEY = 'main:windowFrostMigrated';
+
+const migrateWindowFrostDefault = (
+  saved: Partial<MainAppSettings> | null,
+): Partial<MainAppSettings> | null => {
+  const kv = getKvStorage();
+  if (kv.get<boolean>(WINDOW_FROST_MIGRATION_KEY) === true) return saved;
+
+  kv.set(WINDOW_FROST_MIGRATION_KEY, true);
+
+  // 没存过配置 = 新装用户，走新默认值就行，不用迁
+  if (!saved) return saved;
+
+  const bg = saved.windowBackground;
+  // 只在「明确关闭过」的情况下迁；已经是透明/毛玻璃的不动
+  if (bg && bg.enabled !== true) {
+    return {
+      ...saved,
+      windowBackground: { enabled: true, transparency: 0, frosted: true, color: '' },
+    };
+  }
+  return saved;
+};
+
 export const getMainAppSettings = (): MainAppSettings => {
-  const saved = getKvStorage().get<Partial<MainAppSettings>>(MAIN_SETTINGS_KEY);
+  const raw = getKvStorage().get<Partial<MainAppSettings>>(MAIN_SETTINGS_KEY);
+  const saved = migrateWindowFrostDefault(raw);
   const merged = mergeObject(DEFAULT_MAIN_APP_SETTINGS, saved);
   return {
     ...merged,

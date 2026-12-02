@@ -37,7 +37,6 @@ import {
   iconSearch,
   iconMicrophone,
   iconClipboardList,
-  iconMusic,
   iconMessageCircle,
   iconScissors,
 } from '@/icons';

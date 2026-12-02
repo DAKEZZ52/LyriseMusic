@@ -326,7 +326,11 @@ export const useChatRoomStore = defineStore('chatRoom', () => {
     await fetchMyProfile();
 
     // 再把头像写进 LiveKit metadata，别人才能拿到。
-    const savedAvatar = (myAvatar.value || localStorage.getItem('chatroom_avatarImage') || '').trim();
+    const savedAvatar = (
+      myAvatar.value ||
+      localStorage.getItem('chatroom_avatarImage') ||
+      ''
+    ).trim();
     if (savedAvatar) {
       myAvatar.value = savedAvatar;
       memberAvatars.value[result.identity] = savedAvatar;

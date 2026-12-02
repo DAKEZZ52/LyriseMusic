@@ -81,7 +81,7 @@ async function fetchFlags(): Promise<void> {
     cache = { features, fetchedAt: Date.now() };
     logger.info('[RemoteFlags] updated', {
       separator: features.separator.enabled,
-      });
+    });
   } catch (error) {
     logger.warn('[RemoteFlags] fetch failed', error);
   }

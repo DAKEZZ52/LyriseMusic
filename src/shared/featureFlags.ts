@@ -29,7 +29,7 @@ export const REMOTE_FEATURE_KEYS = Object.keys(DEFAULT_FEATURE_FLAGS) as RemoteF
 export const parseFeatureFlags = (data: unknown): RemoteFeatureFlags => {
   const features: RemoteFeatureFlags = {
     separator: { ...DEFAULT_FEATURE_FLAGS.separator },
-    };
+  };
   const source = (data as { features?: Record<string, unknown> } | null)?.features;
   if (!source || typeof source !== 'object') return features;
 

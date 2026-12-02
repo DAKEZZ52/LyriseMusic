@@ -6,12 +6,11 @@
  * 没有麦位/座位概念——之前那套（申请上麦、麦位框、声波皮肤）都去掉了。
  */
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
 import { useChatRoomStore } from '@/stores/chatRoom';
 import type { RoomMember } from '@/utils/livekitClient';
 import AudioSettings from './components/AudioSettings.vue';
 
-const route = useRoute();
 const router = useRouter();
 const store = useChatRoomStore();
 
@@ -24,10 +23,38 @@ const showEmoji = ref(false);
 
 /** 常用表情。不做分类，够用就行。 */
 const EMOJIS = [
-  '😀', '😄', '😁', '😆', '😅', '😂', '🤣', '😊',
-  '😍', '🥰', '😘', '😎', '🤔', '😴', '😭', '😡',
-  '👍', '👎', '👏', '🙏', '💪', '🤝', '❤️', '🔥',
-  '🎵', '🎧', '🌙', '☕', '🍺', '✨', '💯', '🎉',
+  '😀',
+  '😄',
+  '😁',
+  '😆',
+  '😅',
+  '😂',
+  '🤣',
+  '😊',
+  '😍',
+  '🥰',
+  '😘',
+  '😎',
+  '🤔',
+  '😴',
+  '😭',
+  '😡',
+  '👍',
+  '👎',
+  '👏',
+  '🙏',
+  '💪',
+  '🤝',
+  '❤️',
+  '🔥',
+  '🎵',
+  '🎧',
+  '🌙',
+  '☕',
+  '🍺',
+  '✨',
+  '💯',
+  '🎉',
 ];
 
 /** 我自己的头像。store 里有就用 store 的，否则读本地缓存。 */
@@ -222,7 +249,12 @@ function timeLabel(ts: number) {
             fill="currentColor"
             stroke="none"
           />
-          <path d="M19 12a7 7 0 0 1-14 0M12 19v3" fill="none" stroke="currentColor" stroke-width="2" />
+          <path
+            d="M19 12a7 7 0 0 1-14 0M12 19v3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
         </svg>
         <svg v-else viewBox="0 0 24 24">
           <path
@@ -230,7 +262,12 @@ function timeLabel(ts: number) {
             fill="currentColor"
             stroke="none"
           />
-          <path d="M19 12a7 7 0 0 1-14 0M12 19v3" fill="none" stroke="currentColor" stroke-width="2" />
+          <path
+            d="M19 12a7 7 0 0 1-14 0M12 19v3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
           <!-- 斜杠压在最上层，表示静音 -->
           <path d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="2.4" />
         </svg>
@@ -300,7 +337,11 @@ function timeLabel(ts: number) {
         </template>
         <template v-else>
           <div class="avatar sm">
-            <img v-if="store.memberAvatars[msg.senderIdentity]" :src="store.memberAvatars[msg.senderIdentity]" alt="" />
+            <img
+              v-if="store.memberAvatars[msg.senderIdentity]"
+              :src="store.memberAvatars[msg.senderIdentity]"
+              alt=""
+            />
             <span v-else class="initial" :style="{ background: avatarColor(msg.senderName) }">
               {{ initial(msg.senderName) }}
             </span>
@@ -328,7 +369,12 @@ function timeLabel(ts: number) {
 
     <!-- 输入栏 -->
     <footer class="composer">
-      <button class="emoji-btn" :class="{ on: showEmoji }" title="表情" @click="showEmoji = !showEmoji">
+      <button
+        class="emoji-btn"
+        :class="{ on: showEmoji }"
+        title="表情"
+        @click="showEmoji = !showEmoji"
+      >
         <svg viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="9" />
           <path d="M8.5 14.5a4.2 4.2 0 0 0 7 0" />
@@ -391,7 +437,9 @@ function timeLabel(ts: number) {
   border-radius: 8px;
   flex: none;
 }
-.icon-btn:hover { background: #f0f0f2; }
+.icon-btn:hover {
+  background: #f0f0f2;
+}
 .icon-btn svg,
 .mic-btn svg {
   width: 20px;
@@ -402,7 +450,11 @@ function timeLabel(ts: number) {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.titles { flex: 1; min-width: 0; overflow: hidden; }
+.titles {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
 .titles .name {
   font-size: 15px;
   font-weight: 600;
@@ -422,13 +474,18 @@ function timeLabel(ts: number) {
   background: #ececef;
   color: #3a3a3f;
   flex: none;
-  transition: background 0.18s, color 0.18s;
+  transition:
+    background 0.18s,
+    color 0.18s;
 }
 .mic-btn.on {
   background: #22c55e;
   color: #fff;
 }
-.mic-btn:disabled { opacity: 0.4; cursor: default; }
+.mic-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 
 /* 成员 */
 .members {
@@ -439,7 +496,9 @@ function timeLabel(ts: number) {
   background: #fff;
   border-bottom: 1px solid #ececee;
 }
-.members::-webkit-scrollbar { height: 0; }
+.members::-webkit-scrollbar {
+  height: 0;
+}
 .member {
   position: relative;
   flex: none;
@@ -490,8 +549,14 @@ function timeLabel(ts: number) {
   animation-delay: 0.55s;
 }
 @keyframes speak-ripple {
-  0% { transform: scale(1); opacity: 0.85; }
-  100% { transform: scale(1.55); opacity: 0; }
+  0% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
 }
 /* 头像右下角的麦克风状态徽标 */
 /* 徽标骑在头像右下角边缘，一半在里一半在外 */
@@ -560,8 +625,12 @@ function timeLabel(ts: number) {
   border-radius: 7px;
   cursor: pointer;
 }
-.ops button:hover { background: #f0f0f2; }
-.ops button.danger { color: #e5484d; }
+.ops button:hover {
+  background: #f0f0f2;
+}
+.ops button.danger {
+  color: #e5484d;
+}
 
 /* 消息 */
 .messages {
@@ -579,25 +648,42 @@ function timeLabel(ts: number) {
   color: #a0a0ac;
   padding: 24px 0;
 }
-.msg { display: flex; gap: 10px; }
-.msg.mine { flex-direction: row-reverse; }
+.msg {
+  display: flex;
+  gap: 10px;
+}
+.msg.mine {
+  flex-direction: row-reverse;
+}
 .avatar.sm {
   width: 32px;
   height: 32px;
   font-size: 13px;
   flex: none;
 }
-.body { max-width: 68%; }
-.msg.mine .body { text-align: right; }
+.body {
+  max-width: 68%;
+}
+.msg.mine .body {
+  text-align: right;
+}
 .meta {
   display: flex;
   align-items: baseline;
   gap: 8px;
   margin-bottom: 3px;
 }
-.msg.mine .meta { flex-direction: row-reverse; }
-.nick { font-size: 12px; color: #6d6d7a; }
-.time { font-size: 10.5px; color: #b0b0ba; }
+.msg.mine .meta {
+  flex-direction: row-reverse;
+}
+.nick {
+  font-size: 12px;
+  color: #6d6d7a;
+}
+.time {
+  font-size: 10.5px;
+  color: #b0b0ba;
+}
 .text {
   display: inline-block;
   font-size: 13.5px;
@@ -609,7 +695,9 @@ function timeLabel(ts: number) {
   word-break: break-word;
   text-align: left;
 }
-.msg.mine .text { background: #dcf7e5; }
+.msg.mine .text {
+  background: #dcf7e5;
+}
 .system {
   justify-content: center;
 }
@@ -681,7 +769,9 @@ function timeLabel(ts: number) {
   height: 100%;
   object-fit: cover;
 }
-.my-avatar:hover { box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.08); }
+.my-avatar:hover {
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.08);
+}
 
 /* 表情 */
 .emoji-panel {
@@ -703,7 +793,9 @@ function timeLabel(ts: number) {
   border-radius: 8px;
   cursor: pointer;
 }
-.emoji:hover { background: #f0f0f2; }
+.emoji:hover {
+  background: #f0f0f2;
+}
 .emoji-btn {
   width: 34px;
   height: 34px;
@@ -726,7 +818,10 @@ function timeLabel(ts: number) {
   stroke-width: 1.8;
   stroke-linecap: round;
 }
-.emoji-btn.on { color: #1d1d1f; background: #f0f0f2; }
+.emoji-btn.on {
+  color: #1d1d1f;
+  background: #f0f0f2;
+}
 
 /* 无头像时的彩色首字：按名字 hash 出色，同一个人颜色固定 */
 .initial {
@@ -740,7 +835,6 @@ function timeLabel(ts: number) {
   font-weight: 600;
   letter-spacing: 0.5px;
 }
-
 
 /* ═══════════════════════════════════════
    深色主题
@@ -761,11 +855,19 @@ function timeLabel(ts: number) {
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
-.titles .name { color: #f2f4f8; }
-.titles .sub { color: #7b8291; }
+.titles .name {
+  color: #f2f4f8;
+}
+.titles .sub {
+  color: #7b8291;
+}
 
-.icon-btn { color: #a4abba; }
-.icon-btn:hover { background: rgba(255, 255, 255, 0.08); }
+.icon-btn {
+  color: #a4abba;
+}
+.icon-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
 
 .mic-btn {
   background: rgba(255, 255, 255, 0.1);
@@ -795,8 +897,12 @@ function timeLabel(ts: number) {
   border-color: #22c55e;
   box-shadow: 0 0 14px rgba(34, 197, 94, 0.55);
 }
-.mname { color: #98a0af; }
-.mname em { color: #f5b942; }
+.mname {
+  color: #98a0af;
+}
+.mname em {
+  color: #f5b942;
+}
 
 /* 成员操作菜单 */
 .ops {
@@ -804,21 +910,36 @@ function timeLabel(ts: number) {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
-.ops button { color: #d3d8e2; }
-.ops button:hover { background: rgba(255, 255, 255, 0.08); }
-.ops button.danger { color: #ff6b6b; }
+.ops button {
+  color: #d3d8e2;
+}
+.ops button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.ops button.danger {
+  color: #ff6b6b;
+}
 
 /* 消息区 */
-.messages { background: transparent; }
-.hint, .empty { color: #666d7b; }
+.messages {
+  background: transparent;
+}
+.hint,
+.empty {
+  color: #666d7b;
+}
 
 .sys-text {
   background: rgba(255, 255, 255, 0.055);
   color: #828a99;
 }
 
-.nick { color: #8f97a6; }
-.time { color: #5a616e; }
+.nick {
+  color: #8f97a6;
+}
+.time {
+  color: #5a616e;
+}
 
 .text {
   background: rgba(255, 255, 255, 0.08);
@@ -843,7 +964,9 @@ function timeLabel(ts: number) {
   border: 1px solid rgba(255, 255, 255, 0.08);
   color: #e9ecf2;
 }
-.input::placeholder { color: #6a7280; }
+.input::placeholder {
+  color: #6a7280;
+}
 .input:focus {
   border-color: rgba(34, 197, 94, 0.5);
   background: rgba(255, 255, 255, 0.1);
@@ -856,11 +979,18 @@ function timeLabel(ts: number) {
   background: rgba(255, 255, 255, 0.1);
   color: #6a7280;
 }
-.emoji-btn { color: #8f97a6; }
-.emoji-btn.on { color: #e9ecf2; background: rgba(255, 255, 255, 0.1); }
+.emoji-btn {
+  color: #8f97a6;
+}
+.emoji-btn.on {
+  color: #e9ecf2;
+  background: rgba(255, 255, 255, 0.1);
+}
 .emoji-panel {
   background: rgba(22, 26, 34, 0.98);
   border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
-.emoji:hover { background: rgba(255, 255, 255, 0.08); }
+.emoji:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
 </style>

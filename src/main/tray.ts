@@ -108,8 +108,7 @@ const getTrayImage = () => {
       cachedTrayImage = { key: cacheKey, image: nativeImage.createEmpty() };
       return cachedTrayImage;
     }
-    const resized =
-      process.platform === 'darwin' ? image.resize({ width: 18, height: 18 }) : image;
+    const resized = process.platform === 'darwin' ? image.resize({ width: 18, height: 18 }) : image;
     cachedTrayImage = { key: cacheKey, image: resized };
     return cachedTrayImage;
   } catch (error) {
@@ -155,18 +154,6 @@ const toggleDesktopLyricFromMenu = async () => {
   rebuildTrayMenu();
 };
 
-const openSettingsFromMenu = () => {
-  void Promise.resolve(trayContext?.openSettings?.());
-};
-
-/** 当前歌名。没有就显示「未在播放」，别留一行空白。 */
-const currentTrackLabel = (): string => {
-  const title = playbackState.title?.trim();
-  const artist = playbackState.artist?.trim();
-  if (!title) return '未在播放';
-  return artist ? `${artist} - ${title}` : title;
-};
-
 const createPlaybackMenuItems = (): MenuItemConstructorOptions[] => [
   {
     label: playbackState.isPlaying ? '暂停' : '播放',
@@ -185,34 +172,14 @@ const createPlaybackMenuItems = (): MenuItemConstructorOptions[] => [
   },
   {
     label: '播放模式',
-    submenu: (Object.entries(playModeLabelMap) as Array<[PlayMode, string]>).map<MenuItemConstructorOptions>(
-      ([mode, label]) => ({
-        label,
-        type: 'radio',
-        checked: playbackState.playMode === mode,
-        click: () => setPlayModeFromTray(mode),
-      }),
-    ),
-  },
-];
-
-const createVolumeMenuItems = (): MenuItemConstructorOptions[] => [
-  {
-    label: `音量 ${Math.round(playbackState.volume)}%`,
-    icon: menuIcon('volume'),
-    enabled: false,
-  },
-  {
-    label: '增大音量',
-    click: () => forwardCommandToRenderer('volumeUp'),
-  },
-  {
-    label: '减小音量',
-    click: () => forwardCommandToRenderer('volumeDown'),
-  },
-  {
-    label: '静音 / 取消静音',
-    click: () => forwardCommandToRenderer('toggleMute'),
+    submenu: (
+      Object.entries(playModeLabelMap) as Array<[PlayMode, string]>
+    ).map<MenuItemConstructorOptions>(([mode, label]) => ({
+      label,
+      type: 'radio',
+      checked: playbackState.playMode === mode,
+      click: () => setPlayModeFromTray(mode),
+    })),
   },
 ];
 
@@ -298,40 +265,6 @@ const handleMenuAction = (action: string, value?: number) => {
     default:
       break;
   }
-};
-
-const createTrayMenu = () => {
-  return Menu.buildFromTemplate([
-    // 顶部：当前在播什么。不可点，纯粹当信息行。
-    {
-      label: currentTrackLabel(),
-      enabled: false,
-    },
-    { type: 'separator' },
-    ...createPlaybackMenuItems(),
-    { type: 'separator' },
-    ...createVolumeMenuItems(),
-    { type: 'separator' },
-    ...createDesktopLyricMenuItems(),
-    { type: 'separator' },
-    {
-      label: '选项设置',
-      icon: menuIcon('settings'),
-      enabled: Boolean(trayContext?.openSettings),
-      click: openSettingsFromMenu,
-    },
-    {
-      label: '显示窗口',
-      icon: menuIcon('window'),
-      click: () => void trayContext?.restoreWindow(),
-    },
-    { type: 'separator' },
-    {
-      label: '退出',
-      icon: menuIcon('quit'),
-      click: () => quitApplication(),
-    },
-  ]);
 };
 
 export const createDockMenu = () =>

@@ -5,59 +5,23 @@
   描述：房间列表页 - 房间卡片展示 + 创建/编辑/加入房间
 -->
 <script setup lang="ts">
-import { ref, reactive, onMounted, onActivated, nextTick } from 'vue';
+import { ref, onMounted, onActivated, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { useChatRoomStore } from '@/stores/chatRoom';
 import { useSettingStore } from '@/stores/setting';
 import { roomApi } from '@/utils/roomApi';
 import Button from '@/components/ui/Button.vue';
-import Tooltip from '@/components/ui/Tooltip.vue';
 import { logger } from '@/utils/logger';
 // LyriseMusic: 默认房间封面
 import defaultCover from '/lyrise-default-room-cover.png?url';
 
 // ===== 房间卡片 3D 倾斜动效（鼠标跟随透视倾斜） =====
 /** 最大倾斜角度（度），克制取值避免眩晕。 */
-const TILT_MAX_DEG = 8;
 /** 悬停时的轻微放大比例。 */
-const TILT_SCALE = 1.02;
 /** 卡片透视距离（px），越小立体感越强。 */
-const TILT_PERSPECTIVE = 900;
 
 /** 是否正在跟随鼠标倾斜（控制 transition 开关：跟随无过渡、离开平滑复位）。 */
-const tiltHovering = reactive<Record<string, boolean>>({});
 /** 每张卡片当前的旋转量。 */
-const tiltState = reactive<Record<string, { rx: number; ry: number }>>({});
-
-/** mousemove：按鼠标相对卡片中心的位置计算透视旋转。 */
-function onCardMove(event: MouseEvent, roomId: string) {
-  const el = event.currentTarget as HTMLElement | null;
-  if (!el) return;
-  const rect = el.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return;
-  const px = (event.clientX - rect.left) / rect.width; // 0 左 ~ 1 右
-  const py = (event.clientY - rect.top) / rect.height; // 0 上 ~ 1 下
-  tiltHovering[roomId] = true;
-  tiltState[roomId] = {
-    rx: (py - 0.5) * -2 * TILT_MAX_DEG,
-    ry: (px - 0.5) * 2 * TILT_MAX_DEG,
-  };
-}
-
-/** mouseleave：复位并开启过渡平滑回正。 */
-function onCardLeave(roomId: string) {
-  tiltHovering[roomId] = false;
-  tiltState[roomId] = { rx: 0, ry: 0 };
-}
-
-/** 卡片 transform（透视 + 双轴旋转 + 轻微放大）。 */
-function tiltStyle(roomId: string): string {
-  const t = tiltState[roomId];
-  const rx = t?.rx ?? 0;
-  const ry = t?.ry ?? 0;
-  const scale = tiltHovering[roomId] ? TILT_SCALE : 1;
-  return `perspective(${TILT_PERSPECTIVE}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale3d(${scale}, ${scale}, ${scale})`;
-}
 
 const router = useRouter();
 const store = useChatRoomStore();
@@ -258,17 +222,6 @@ function isLastRoom(roomId: string) {
     !store.isConnected && !!store.currentRoomId && String(store.currentRoomId) === String(roomId)
   );
 }
-// 重新进入：还连着就直接回房间页（复用连接，秒进，不重连不串房）
-async function handleReenterRoom(room: any) {
-  const roomId = String(room?.id || '');
-  if (!roomId) return;
-  if (isCurrentRoom(roomId)) {
-    router.push('/main/chatroom/room');
-    return;
-  }
-  // 断线残留 / 连在别的房间 → 走正常加入流程（有密码会自动弹框）
-  await handleJoinRoom(roomId);
-}
 
 // 管理员面板
 const showAdminPanel = ref(false);
@@ -440,10 +393,6 @@ function coverSrc(cover?: string): string {
 function isDefaultCover(cover?: string): boolean {
   return !cover || cover === DEFAULT_COVER_KEY;
 }
-
-// LyriseMusic 小房间模块 - 作者：Koason
-// 描述：从 localStorage 读取我的头像（确保即使不在房间里也能显示）
-const localMyAvatar = ref(localStorage.getItem('chatroom_avatarImage') || '');
 
 // ===== 编辑房间 =====
 function openEditDialog(room: any) {
@@ -780,7 +729,11 @@ async function onEditCoverSelected(e: Event) {
                     <path d="M4 20h4L19 9l-4-4L4 16v4z" />
                   </svg>
                 </button>
-                <button class="rc-icon danger" title="删除" @click="handleDeleteRoom(room.id, room.name)">
+                <button
+                  class="rc-icon danger"
+                  title="删除"
+                  @click="handleDeleteRoom(room.id, room.name)"
+                >
                   <svg viewBox="0 0 24 24">
                     <path d="M4 7h16M9 7V5h6v2M7 7v12h10V7" />
                   </svg>
@@ -1455,7 +1408,10 @@ async function onEditCoverSelected(e: Event) {
   border-radius: 14px;
   overflow: hidden;
   cursor: pointer;
-  transition: box-shadow 0.18s, transform 0.18s, border-color 0.18s;
+  transition:
+    box-shadow 0.18s,
+    transform 0.18s,
+    border-color 0.18s;
 }
 .room-card:hover {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
@@ -1484,8 +1440,12 @@ async function onEditCoverSelected(e: Event) {
   border-radius: 8px;
   color: #fff;
 }
-.rc-badge.on { background: #22c55e; }
-.rc-badge.off { background: rgba(0, 0, 0, 0.5); }
+.rc-badge.on {
+  background: #22c55e;
+}
+.rc-badge.off {
+  background: rgba(0, 0, 0, 0.5);
+}
 .rc-lock {
   position: absolute;
   top: 8px;
@@ -1525,8 +1485,12 @@ async function onEditCoverSelected(e: Event) {
   font-size: 12.5px;
   cursor: pointer;
 }
-.room-card.current .rc-join { background: #22c55e; }
-.rc-join:hover { opacity: 0.88; }
+.room-card.current .rc-join {
+  background: #22c55e;
+}
+.rc-join:hover {
+  opacity: 0.88;
+}
 .rc-icon {
   width: 30px;
   height: 30px;
@@ -1548,6 +1512,10 @@ async function onEditCoverSelected(e: Event) {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.rc-icon.danger { color: #e5484d; }
-.rc-icon:hover { background: #f7f7f9; }
+.rc-icon.danger {
+  color: #e5484d;
+}
+.rc-icon:hover {
+  background: #f7f7f9;
+}
 </style>

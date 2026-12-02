@@ -567,7 +567,6 @@ function removeAvatar() {
             </div>
           </div>
 
-
           <!-- 图片墙 -->
           <div v-if="profile.photos.length > 0">
             <h3 class="text-sm font-bold opacity-60 mb-3">图片墙</h3>

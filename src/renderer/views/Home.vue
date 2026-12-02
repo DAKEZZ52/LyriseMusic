@@ -28,7 +28,6 @@ import {
   iconChevronLeft,
   iconChevronRight,
   iconMicrophone,
-  iconMusic,
   iconPlay,
   iconScissors,
   iconSlidersHorizontal,

@@ -300,7 +300,7 @@ if (!gotTheLock) {
       log.info('[Main] before-quit: cleaning up native resources');
       try {
         globalShortcut.unregisterAll();
-                  // 清理桌面歌词模块的事件监听器和定时器
+        // 清理桌面歌词模块的事件监听器和定时器
         cleanupDesktopLyric();
         // 清理 mini 播放器模块的事件监听器和定时器
         cleanupMiniPlayer();

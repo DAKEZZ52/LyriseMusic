@@ -8,6 +8,7 @@
  * trayMenu API 跟主进程通信。失焦自动关。
  */
 import { BrowserWindow, screen, ipcMain } from 'electron';
+import { join } from 'path';
 import log from './logger';
 
 let menuWindow: BrowserWindow | null = null;
@@ -29,11 +30,7 @@ export interface TrayMenuState {
 }
 
 const escapeHtml = (text: string) =>
-  text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const buildHtml = (state: TrayMenuState) => {
   const track = state.title
@@ -248,10 +245,7 @@ const measureAndPlace = async (
 
   // 水平：以托盘图标为中心，夹在屏幕内
   const rawX = place.anchor.x - Math.round(WIDTH / 2);
-  const x = Math.max(
-    place.work.x + 8,
-    Math.min(rawX, place.work.x + place.work.width - WIDTH - 8),
-  );
+  const x = Math.max(place.work.x + 8, Math.min(rawX, place.work.x + place.work.width - WIDTH - 8));
 
   win.setBounds({ x, y, width: WIDTH, height });
 
@@ -313,7 +307,7 @@ export const showTrayMenu = (state: TrayMenuState, trayBounds?: Electron.Rectang
     show: false,
     hasShadow: false,
     webPreferences: {
-      preload: require('path').join(__dirname, '../preload/index.js'),
+      preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,

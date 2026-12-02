@@ -110,7 +110,9 @@ async function loadDevices() {
     // Windows 会多出「Default -」「Communications -」这类角色条目，
     // 跟真实设备是同一个硬件，留着只会让人选错，过滤掉。
     const dropRoleStub = (arr: any[]) => {
-      const real = arr.filter((d: any) => !/^(Default|Communications)\s*-/i.test((d.label || '').trim()));
+      const real = arr.filter(
+        (d: any) => !/^(Default|Communications)\s*-/i.test((d.label || '').trim()),
+      );
       return real.length ? real : arr;
     };
     const dedupe = (arr: any[]) => {
@@ -198,7 +200,11 @@ onUnmounted(() => {
               {{ adsMicOn && !adsMuted ? '开麦中' : '已闭麦' }}
             </span>
           </div>
-          <select class="sel" :value="adsMicId" @change="adsMicId = ($event.target as HTMLSelectElement).value">
+          <select
+            class="sel"
+            :value="adsMicId"
+            @change="adsMicId = ($event.target as HTMLSelectElement).value"
+          >
             <option v-for="d in mics" :key="d.deviceId" :value="d.deviceId">
               {{ isVirtual(d.label) ? '🔌 ' : '' }}{{ displayLabel(d) }}
             </option>
@@ -222,7 +228,11 @@ onUnmounted(() => {
               {{ speakerMuted ? '取消静音' : '静音' }}
             </button>
           </div>
-          <select class="sel" :value="speakerId" @change="speakerId = ($event.target as HTMLSelectElement).value">
+          <select
+            class="sel"
+            :value="speakerId"
+            @change="speakerId = ($event.target as HTMLSelectElement).value"
+          >
             <option v-for="d in speakers" :key="d.deviceId" :value="d.deviceId">
               {{ isVirtual(d.label) ? '🔌 ' : '' }}{{ displayLabel(d) }}
             </option>
@@ -230,14 +240,19 @@ onUnmounted(() => {
 
           <div class="vol-row">
             <span class="vol-label">输出音量</span>
-            <input v-model.number="speakerVol" type="range" min="0" max="100" step="5" class="rng" />
+            <input
+              v-model.number="speakerVol"
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              class="rng"
+            />
             <span class="vol-val">{{ speakerMuted ? 0 : speakerVol }}%</span>
           </div>
         </section>
 
-        <p class="tips">
-          输入音量走增益链，跟悬浮窗共用同一条轨道；输出音量只影响你听到的声音。
-        </p>
+        <p class="tips">输入音量走增益链，跟悬浮窗共用同一条轨道；输出音量只影响你听到的声音。</p>
       </div>
     </div>
   </div>
@@ -322,7 +337,9 @@ onUnmounted(() => {
   color: #555;
   cursor: pointer;
 }
-.mini:hover { background: #f7f7f9; }
+.mini:hover {
+  background: #f7f7f9;
+}
 .sel {
   width: 100%;
   height: 32px;
@@ -339,15 +356,26 @@ onUnmounted(() => {
   gap: 10px;
   margin-top: 10px;
 }
-.vol-label { font-size: 12px; color: #666; flex: none; }
-.rng { flex: 1; accent-color: #1d1d1f; }
+.vol-label {
+  font-size: 12px;
+  color: #666;
+  flex: none;
+}
+.rng {
+  flex: 1;
+  accent-color: #1d1d1f;
+}
 .vol-val {
   font-size: 11.5px;
   color: #8a8a98;
   min-width: 34px;
   text-align: right;
 }
-.sep { height: 1px; background: #ececee; margin: 14px 0 4px; }
+.sep {
+  height: 1px;
+  background: #ececee;
+  margin: 14px 0 4px;
+}
 .tips {
   margin-top: 14px;
   font-size: 11px;
