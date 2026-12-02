@@ -151,16 +151,6 @@ const registerBuiltinActions = () => {
     },
   });
   builtinApi.register({
-    id: 'score',
-    title: '简谱（弹唱）',
-    icon: iconMusic,
-    defaultPlacement: 'more',
-    order: 15,
-    onClick: async () => {
-      await router.push({ name: 'score' });
-    },
-  });
-  builtinApi.register({
     id: 'tasks',
     title: '任务中心',
     icon: iconClipboardList,
@@ -170,7 +160,7 @@ const registerBuiltinActions = () => {
   });
   builtinApi.register({
     id: 'chatroom',
-    title: 'Chat Room',
+    title: '小房间',
     icon: iconMessageCircle,
     defaultPlacement: 'more',
     order: 30,

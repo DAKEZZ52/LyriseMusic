@@ -13,9 +13,11 @@ import {
   getDesktopLyricSnapshot,
   toggleDesktopLyricLock,
   cleanupDesktopLyric,
+  updateDesktopLyricSettings,
+  showDesktopLyricWindow,
+  closeDesktopLyricWindow,
 } from './desktopLyric';
 import { initPlayer, destroyPlayer } from './player';
-import { stopScoreCacheWatcher } from './scoreflow/cache';
 import { initMediaControls, destroyMediaControls } from './mediaControls';
 import { destroyAudioCapture } from './audioCapture';
 import { cleanupMiniPlayer } from './miniPlayer';
@@ -161,6 +163,20 @@ if (!gotTheLock) {
       restoreWindow: restoreActiveWindowMode,
       getDesktopLyricSnapshot,
       toggleDesktopLyricLock,
+      // 菜单里的「显示桌面歌词」：开着就关，关着就开
+      toggleDesktopLyric: async () => {
+        const current = getDesktopLyricSnapshot();
+        if (current.settings.enabled) {
+          await updateDesktopLyricSettings({ enabled: false });
+          closeDesktopLyricWindow();
+        } else {
+          await updateDesktopLyricSettings({ enabled: true });
+          await showDesktopLyricWindow();
+        }
+        return getDesktopLyricSnapshot();
+      },
+      // 菜单里的「选项设置」
+      openSettings: openSettingsFromNativeShell,
     };
 
     // --- Loading 阶段：在窗口创建前完成核心服务初始化 ---
@@ -284,9 +300,7 @@ if (!gotTheLock) {
       log.info('[Main] before-quit: cleaning up native resources');
       try {
         globalShortcut.unregisterAll();
-        // 停掉扒谱缓存的目录监听
-        stopScoreCacheWatcher();
-        // 清理桌面歌词模块的事件监听器和定时器
+                  // 清理桌面歌词模块的事件监听器和定时器
         cleanupDesktopLyric();
         // 清理 mini 播放器模块的事件监听器和定时器
         cleanupMiniPlayer();

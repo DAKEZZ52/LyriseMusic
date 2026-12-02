@@ -178,6 +178,7 @@ let disposeDesktopLyricSync: (() => void) | null = null;
 let disposeMiniPlayerSync: (() => void) | null = null;
 let disposeNowPlayingSync: (() => void) | null = null;
 let disposeTrayPlayModeSync: (() => void) | null = null;
+let disposeTrayVolumeSync: (() => void) | null = null;
 let disposePowerResumeSync: (() => void) | null = null;
 let disposeTaskBridges: (() => void) | null = null;
 let disposeShareOpen: (() => void) | null = null;
@@ -249,10 +250,14 @@ const applyGlobalFont = () => {
 const syncTrayPlayback = () => {
   const activePlayer = player.value;
   if (!activePlayer) return;
+  // 托盘菜单顶部要显示「歌手 - 歌名」，所以把当前曲目也带过去
+  const track = activePlayer.currentTrackSnapshot;
   window.electron?.tray?.syncPlayback({
     isPlaying: activePlayer.isPlaying,
     playMode: activePlayer.playMode,
     volume: activePlayer.volume,
+    title: track?.title ?? '',
+    artist: track?.artist ?? '',
   });
 };
 
@@ -523,6 +528,11 @@ onMounted(async () => {
     window.electron?.tray?.onSetPlayMode((playMode) => {
       activePlayer.setPlayMode(playMode);
     }) ?? null;
+  // 自绘托盘菜单的音量滑条
+  disposeTrayVolumeSync =
+    window.electron?.tray?.onSetVolume((volume) => {
+      activePlayer.setVolume(volume);
+    }) ?? null;
   disposePowerResumeSync =
     window.electron?.power?.onResume(() => {
       void activePlayer.refreshOutputDevices();
@@ -569,6 +579,7 @@ onUnmounted(() => {
   disposeNowPlayingSync?.();
   disposeNowPlayingSync = null;
   disposeTrayPlayModeSync?.();
+  disposeTrayVolumeSync?.();
   disposeTrayPlayModeSync = null;
   disposePowerResumeSync?.();
   disposePowerResumeSync = null;

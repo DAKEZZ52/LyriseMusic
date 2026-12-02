@@ -91,12 +91,12 @@ export const USER_GUIDE_SECTIONS: GuideSection[] = [
   },
   {
     id: 'chatroom',
-    title: '语聊房',
+    title: '小房间',
     summary: '进房、上麦、点歌',
     items: [
       {
         title: '进入房间',
-        body: '侧栏「语聊房」→ 选一个房间进入。设了密码的房间需要先输密码。网页版可以直接在浏览器打开 dkyy.top/webroom。',
+        body: '侧栏「小房间」→ 选一个房间进入。设了密码的房间需要先输密码。网页版可以直接在浏览器打开 dkyy.top/webroom。',
       },
       {
         title: '上麦发言',

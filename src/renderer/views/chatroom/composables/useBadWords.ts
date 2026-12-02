@@ -1,5 +1,5 @@
 /**
- * LyriseMusic 语聊房 - 违禁词
+ * LyriseMusic 小房间 - 违禁词
  * 描述：违禁词列表加载、文本过滤、增删与房间广播。
  */
 import { ref } from 'vue';

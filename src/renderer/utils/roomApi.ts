@@ -1,5 +1,5 @@
 /**
- * LyriseMusic 语聊房模块
+ * LyriseMusic 小房间模块
  * 作者：Koason
  * 文件：roomApi.ts
  * 描述：房间管理后端 API 封装 - JWT 会话鉴权 + 内存缓存
@@ -176,11 +176,10 @@ export const roomApi = {
     description?: string,
     coverImage?: string,
     remove?: boolean,
-    seatMode?: 'normal' | 'duet',
   ) =>
     request(`/api/rooms/${roomId}`, {
       method: remove ? 'DELETE' : 'PATCH',
-      body: { name, description, coverImage, seatMode },
+      body: { name, description, coverImage },
     }),
 
   // 超级管理员：用户管理

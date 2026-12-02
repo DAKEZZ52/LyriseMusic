@@ -1,5 +1,5 @@
 <!--
-  LyriseMusic 语聊房模块
+  LyriseMusic 小房间模块
   作者：Koason
   文件：ChatRoomList.vue
   描述：房间列表页 - 房间卡片展示 + 创建/编辑/加入房间
@@ -441,7 +441,7 @@ function isDefaultCover(cover?: string): boolean {
   return !cover || cover === DEFAULT_COVER_KEY;
 }
 
-// LyriseMusic 语聊房模块 - 作者：Koason
+// LyriseMusic 小房间模块 - 作者：Koason
 // 描述：从 localStorage 读取我的头像（确保即使不在房间里也能显示）
 const localMyAvatar = ref(localStorage.getItem('chatroom_avatarImage') || '');
 
@@ -570,7 +570,7 @@ async function onEditCoverSelected(e: Event) {
 
 <template>
   <div class="crl-page relative min-h-[calc(100vh-120px)]">
-    <!-- LyriseMusic 语聊房模块 - 作者：Koason -->
+    <!-- LyriseMusic 小房间模块 - 作者：Koason -->
     <!-- 描述：自定义背景层 - 铺满整个内容区域 -->
     <div
       v-if="settingStore.chatroomBackgroundImage"
@@ -604,7 +604,7 @@ async function onEditCoverSelected(e: Event) {
             </svg>
           </div>
           <p class="text-sm opacity-50 mb-6">未登录</p>
-          <h1 class="text-3xl font-bold mb-2">DM-SmallRoom</h1>
+          <h1 class="text-3xl font-bold mb-2">小房间</h1>
           <p class="text-sm opacity-50 mb-8">
             {{ authMode === 'login' ? '登录后即可创建或加入房间' : '注册一个账号开始使用' }}
           </p>
@@ -679,7 +679,7 @@ async function onEditCoverSelected(e: Event) {
       <!-- 已登录：房间列表 -->
       <template v-else>
         <div class="crl-topbar flex items-center mb-6">
-          <h1 class="crl-title text-2xl font-bold">DM-SmallRoom</h1>
+          <h1 class="crl-title text-2xl font-bold">小房间</h1>
           <div class="crl-topbtns flex items-center gap-2 ml-auto">
             <Button
               variant="outline"
@@ -742,211 +742,50 @@ async function onEditCoverSelected(e: Event) {
         </div>
 
         <!-- 房间列表 -->
-        <div v-if="store.rooms.length === 0" class="text-center py-20 opacity-40">
-          暂无房间，创建一个吧
+        <div v-if="store.rooms.length === 0" class="text-center py-20 opacity-40 text-sm">
+          还没有房间，建一个吧
         </div>
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           <div
             v-for="room in store.rooms"
             :key="room.id"
-            class="crl-tilt-card border rounded-xl overflow-hidden transition-colors bg-[#0f0f1e]"
-            :class="[
-              { 'is-tilting': tiltHovering[room.id] },
-              isCurrentRoom(room.id)
-                ? 'border-green-500 shadow-[0_0_14px_rgba(34,197,94,0.28)]'
-                : 'border-[var(--border-subtle)] hover:border-[var(--color-primary)]',
-            ]"
-            :style="tiltStyle(room.id)"
-            @mousemove="onCardMove($event, room.id)"
-            @mouseleave="onCardLeave(room.id)"
+            class="room-card"
+            :class="{ current: isCurrentRoom(room.id) }"
+            @click="handleJoinRoom(room.id)"
           >
-            <!-- 封面图 -->
-            <div class="aspect-square overflow-hidden relative">
-              <img
-                :src="coverSrc(room.coverImage)"
-                class="crl-cover-img w-full h-full object-cover"
-              />
-              <!-- 底部渐变遮罩 -->
-              <div
-                class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 to-transparent pointer-events-none"
-              ></div>
-              <span
-                v-if="isCurrentRoom(room.id) || isLastRoom(room.id)"
-                class="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-black/60 text-white flex items-center gap-1"
-              >
-                <span
-                  class="w-1.5 h-1.5 rounded-full"
-                  :class="isCurrentRoom(room.id) ? 'bg-green-400 animate-pulse' : 'bg-gray-400'"
-                ></span>
-                {{ isCurrentRoom(room.id) ? '当前房间' : '上次房间' }}
-              </span>
-              <!-- 成员头像组：最多3个，超过的 +N -->
-              <div class="absolute bottom-3 left-3 flex items-center">
-                <template v-if="isCurrentRoom(room.id)">
-                  <!-- 当前房间：显示真实成员头像 -->
-                  <template v-if="store.members.length > 0">
-                    <div
-                      v-for="(m, i) in store.members.slice(0, 3)"
-                      :key="m.identity"
-                      class="w-11 h-11 rounded-full border-2 border-black/50 overflow-hidden bg-gray-600 flex items-center justify-center text-[12px] font-bold text-white shadow-lg"
-                      :style="{ marginLeft: i === 0 ? '0' : '-12px' }"
-                    >
-                      <img v-if="m.avatar" :src="m.avatar" class="w-full h-full object-cover" />
-                      <svg
-                        v-else
-                        class="w-6 h-6 text-white/60"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                      >
-                        <path
-                          d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"
-                        />
-                      </svg>
-                    </div>
-                    <!-- 超过3人，显示 +N -->
-                    <div
-                      v-if="store.members.length > 3"
-                      class="w-11 h-11 rounded-full border-2 border-black/50 bg-black/70 flex items-center justify-center text-[12px] font-bold text-white shadow-lg"
-                      style="margin-left: -12px"
-                    >
-                      +{{ store.members.length - 3 }}
-                    </div>
-                  </template>
-                  <!-- 不在房间里，显示我的头像 -->
-                  <div
-                    v-else
-                    class="w-11 h-11 rounded-full border-2 border-black/50 overflow-hidden bg-gray-600 flex items-center justify-center text-[12px] font-bold text-white shadow-lg"
-                  >
-                    <img
-                      v-if="localMyAvatar"
-                      :src="localMyAvatar"
-                      class="w-full h-full object-cover"
-                    />
-                    <svg
-                      v-else
-                      class="w-6 h-6 text-white/60"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                    >
-                      <path
-                        d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"
-                      />
-                    </svg>
-                  </div>
-                </template>
-                <template v-else>
-                  <!-- 其他房间：用占位头像显示人数 -->
-                  <div
-                    v-for="i in Math.min(room.participantCount, 3)"
-                    :key="i"
-                    class="w-11 h-11 rounded-full border-2 border-black/50 bg-gradient-to-br from-gray-600 to-gray-800 flex items-center justify-center text-[12px] font-bold text-white shadow-lg"
-                    :style="{ marginLeft: i === 1 ? '0' : '-12px' }"
-                  >
-                    <svg class="w-6 h-6 text-white/60" viewBox="0 0 24 24" fill="currentColor">
-                      <path
-                        d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"
-                      />
-                    </svg>
-                  </div>
-                  <div
-                    v-if="room.participantCount > 3"
-                    class="w-11 h-11 rounded-full border-2 border-black/50 bg-black/70 flex items-center justify-center text-[12px] font-bold text-white shadow-lg"
-                    style="margin-left: -12px"
-                  >
-                    +{{ room.participantCount - 3 }}
-                  </div>
+            <div class="rc-cover">
+              <img :src="coverSrc(room.coverImage)" alt="" />
+              <span v-if="isCurrentRoom(room.id)" class="rc-badge on">当前</span>
+              <span v-else-if="isLastRoom(room.id)" class="rc-badge off">上次</span>
+              <span v-if="room.hasPassword" class="rc-lock" title="有密码">🔒</span>
+            </div>
+
+            <div class="rc-body">
+              <div class="rc-name">{{ room.name }}</div>
+              <div class="rc-meta">
+                {{ room.participantCount || 0 }} 人
+                <template v-if="room.ownerNickname || room.ownerName">
+                  · {{ room.ownerNickname || room.ownerName }}
                 </template>
               </div>
             </div>
-            <div class="p-4 bg-gradient-to-b from-[#1a1a2e] to-[#0f0f1e]">
-              <div class="flex items-start justify-between mb-2">
-                <h3 class="font-bold text-lg truncate flex-1 text-white">{{ room.name }}</h3>
-                <span
-                  class="text-xs bg-white/10 px-2 py-0.5 rounded-full ml-2 shrink-0 text-white/80"
-                >
-                  {{ room.participantCount }} 人
-                </span>
-              </div>
-              <p class="text-xs text-white/50 mb-3">
-                房主：{{ room.ownerNickname || room.ownerName }} ·{{
-                  new Date(room.createdAt).toLocaleString('zh-CN', {
-                    month: 'numeric',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })
-                }}
-              </p>
-              <div class="flex gap-2">
-                <!-- 已在房间里 → 重新进入 -->
-                <button
-                  v-if="isCurrentRoom(room.id) || isLastRoom(room.id)"
-                  class="flex-1 flex items-center justify-center px-3 py-1.5 rounded-full bg-[#0071e3] text-white text-sm font-semibold hover:opacity-90 hover:brightness-110 transition-all"
-                  @click="handleReenterRoom(room)"
-                >
-                  重新进入
+
+            <div class="rc-actions" @click.stop>
+              <button class="rc-join" @click="handleJoinRoom(room.id)">
+                {{ isCurrentRoom(room.id) ? '回到' : '加入' }}
+              </button>
+              <template v-if="room.isOwner || room.isSuperAdmin">
+                <button class="rc-icon" title="编辑" @click="openEditDialog(room)">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 20h4L19 9l-4-4L4 16v4z" />
+                  </svg>
                 </button>
-                <!-- 正常加入 -->
-                <button
-                  v-else
-                  class="flex-1 flex items-center justify-center px-3 py-1.5 rounded-full bg-[#0071e3] text-white text-sm font-semibold hover:opacity-90 hover:brightness-110 transition-all"
-                  @click="handleJoinRoom(room.id)"
-                >
-                  加入房间
+                <button class="rc-icon danger" title="删除" @click="handleDeleteRoom(room.id, room.name)">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 7h16M9 7V5h6v2M7 7v12h10V7" />
+                  </svg>
                 </button>
-                <template v-if="room.isOwner || room.isSuperAdmin">
-                  <Tooltip content="编辑">
-                    <template #trigger>
-                      <button
-                        class="w-9 h-9 flex items-center justify-center rounded-full bg-white/12 text-white/90 hover:bg-white/20 hover:text-white transition-all"
-                        aria-label="编辑"
-                        @click="openEditDialog(room)"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
-                        </svg>
-                      </button>
-                    </template>
-                  </Tooltip>
-                  <Tooltip content="删除">
-                    <template #trigger>
-                      <button
-                        class="w-9 h-9 flex items-center justify-center rounded-full bg-[#ff453a]/15 text-[#ff453a] hover:bg-[#ff453a]/25 transition-all"
-                        aria-label="删除"
-                        @click="handleDeleteRoom(room.id, room.name)"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M3 6h18" />
-                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                          <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                          <line x1="10" y1="11" x2="10" y2="17" />
-                          <line x1="14" y1="11" x2="14" y2="17" />
-                        </svg>
-                      </button>
-                    </template>
-                  </Tooltip>
-                </template>
-              </div>
+              </template>
             </div>
           </div>
         </div>
@@ -1465,7 +1304,7 @@ async function onEditCoverSelected(e: Event) {
   background: rgba(140, 140, 175, 0.7);
 }
 
-/* ===== 顶部标题「DM-SmallRoom」：永远钉死在最左侧，不随按钮增减移动 ===== */
+/* ===== 顶部标题「小房间」：永远钉死在最左侧，不随按钮增减移动 ===== */
 .crl-topbar {
   position: relative;
   flex-wrap: nowrap;
@@ -1609,4 +1448,106 @@ async function onEditCoverSelected(e: Event) {
 .crl-tilt-card.is-tilting .crl-cover-img {
   transform: scale(1.06);
 }
+/* ── 房间卡片（精简版）────────────────────────── */
+.room-card {
+  background: #ffffff;
+  border: 1px solid #ececee;
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: box-shadow 0.18s, transform 0.18s, border-color 0.18s;
+}
+.room-card:hover {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+}
+.room-card.current {
+  border-color: #22c55e;
+}
+.rc-cover {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: #f0f0f2;
+}
+.rc-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.rc-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  color: #fff;
+}
+.rc-badge.on { background: #22c55e; }
+.rc-badge.off { background: rgba(0, 0, 0, 0.5); }
+.rc-lock {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 12px;
+}
+.rc-body {
+  padding: 10px 12px 6px;
+}
+.rc-name {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rc-meta {
+  font-size: 11.5px;
+  color: #8a8a98;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rc-actions {
+  display: flex;
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+.rc-join {
+  flex: 1;
+  height: 30px;
+  border: 0;
+  border-radius: 9px;
+  background: #1d1d1f;
+  color: #fff;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.room-card.current .rc-join { background: #22c55e; }
+.rc-join:hover { opacity: 0.88; }
+.rc-icon {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #e4e4e9;
+  background: #fff;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #666;
+}
+.rc-icon svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rc-icon.danger { color: #e5484d; }
+.rc-icon:hover { background: #f7f7f9; }
 </style>

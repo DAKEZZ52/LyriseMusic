@@ -3,7 +3,7 @@
  * 文件：remoteFlags.ts
  *
  * 从 dkyy.top 拉取 /api/feature-flags，用于在服务端关闭某些客户端功能
- * （人声分离、扒谱）。拉取失败或离线时保持上一次已知状态，默认全部开启，
+ * （人声分离）。拉取失败或离线时保持上一次已知状态，默认全部开启，
  * 不会因为网络问题误伤正常使用。
  *
  * 两个曾经的坑（2026-11-15 修）：
@@ -81,8 +81,7 @@ async function fetchFlags(): Promise<void> {
     cache = { features, fetchedAt: Date.now() };
     logger.info('[RemoteFlags] updated', {
       separator: features.separator.enabled,
-      scoreflow: features.scoreflow.enabled,
-    });
+      });
   } catch (error) {
     logger.warn('[RemoteFlags] fetch failed', error);
   }
@@ -118,7 +117,7 @@ export async function assertFeatureEnabled(key: RemoteFeatureKey): Promise<void>
   await refreshRemoteFlags({ force: true });
   if (isFeatureEnabled(key)) return;
 
-  const fallback = key === 'separator' ? '人声分离暂时不可用' : '扒谱暂时不可用';
+  const fallback = '人声分离暂时不可用';
   throw new Error(getFeatureMessage(key) || fallback);
 }
 

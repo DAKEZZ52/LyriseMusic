@@ -108,19 +108,6 @@ db.exec(`
 
 // === 房间麦位表 ===
 db.exec(`
-  CREATE TABLE IF NOT EXISTS room_seats (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    room_id TEXT NOT NULL,
-    seat_index INTEGER NOT NULL,
-    user_id INTEGER,
-    user_name TEXT,
-    user_avatar TEXT,
-    is_muted INTEGER DEFAULT 0,
-    is_speaking INTEGER DEFAULT 0,
-    updated_at INTEGER NOT NULL,
-    UNIQUE(room_id, seat_index)
-  );
-  CREATE INDEX IF NOT EXISTS idx_seats_room ON room_seats(room_id);
 `);
 
 // 兼容旧库：自动加列
@@ -170,11 +157,6 @@ const stmtInsertMessage = db.prepare('INSERT INTO room_messages (room_id, user_i
 const stmtGetMessages = db.prepare('SELECT * FROM room_messages WHERE room_id = ? ORDER BY created_at DESC LIMIT ?');
 const stmtGetMessagesAfter = db.prepare('SELECT * FROM room_messages WHERE room_id = ? AND created_at > ? ORDER BY created_at ASC LIMIT ?');
 const stmtDeleteRoomMessages = db.prepare('DELETE FROM room_messages WHERE room_id = ?');
-const stmtInsertSeat = db.prepare('INSERT OR REPLACE INTO room_seats (room_id, seat_index, user_id, user_name, user_avatar, is_muted, is_speaking, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-const stmtGetSeats = db.prepare('SELECT * FROM room_seats WHERE room_id = ? ORDER BY seat_index ASC');
-const stmtDeleteRoomSeats = db.prepare('DELETE FROM room_seats WHERE room_id = ?');
-const stmtFindSeatByUser = db.prepare('SELECT * FROM room_seats WHERE room_id = ? AND user_id = ?');
-const stmtUpdateSeatMute = db.prepare('UPDATE room_seats SET is_muted = ?, updated_at = ? WHERE room_id = ? AND seat_index = ?');
 
 // 显示名：优先昵称，没有则回退账号
 const displayName = (u) => {
@@ -1091,7 +1073,6 @@ app.delete('/api/rooms/:id', authSession, requireOwner, (req, res) => {
   saveRooms();
   // 清理消息和麦位
   stmtDeleteRoomMessages.run(room.id);
-  stmtDeleteRoomSeats.run(room.id);
   logger.info('room.delete', { reqId: req.id, roomId: room.id, owner: req.user.name });
   res.json({ ok: true });
 });
@@ -1158,135 +1139,6 @@ app.post('/api/rooms/:id/messages', authSession, chatLimiter, (req, res) => {
   res.json(msg);
 });
 
-// ===== 麦位 REST API =====
-function getOrInitSeats(roomId) {
-  const existing = stmtGetSeats.all(roomId);
-  if (existing.length >= 7) return existing;
-  // 初始化 7 个麦位（0 号主持位 + 6 普通位）
-  const now = Date.now();
-  for (let i = 0; i < 7; i++) {
-    if (!existing.find(e => e.seat_index === i)) {
-      stmtInsertSeat.run(roomId, i, null, null, null, 0, 0, now);
-    }
-  }
-  return stmtGetSeats.all(roomId);
-}
-
-app.get('/api/rooms/:id/seats', (req, res) => {
-  const room = rooms[req.params.id];
-  if (!room) return res.status(404).json({ error: '房间不存在' });
-  const rows = getOrInitSeats(req.params.id);
-  res.json({
-    list: rows.map(r => ({
-      id: `seat_${r.seat_index}`,
-      room_id: r.room_id,
-      seat_index: r.seat_index,
-      user_id: r.user_id,
-      user_name: r.user_name,
-      user_avatar: r.user_avatar || '',
-      is_muted: !!r.is_muted,
-      is_speaking: !!r.is_speaking,
-      updated_at: new Date(r.updated_at).toISOString(),
-    })),
-  });
-});
-
-app.post('/api/rooms/:id/take-seat', authSession, (req, res) => {
-  const room = rooms[req.params.id];
-  if (!room) return res.status(404).json({ error: '房间不存在' });
-  const { seatIndex } = req.body || {};
-  if (typeof seatIndex !== 'number' || seatIndex < 0 || seatIndex > 6) {
-    return res.status(400).json({ error: 'seatIndex 需在 0-6 之间' });
-  }
-  const me = currentDbUser(req);
-  const myNick = displayName(me) || req.user.name;
-  const myAvatar = me?.avatar || '';
-  const now = Date.now();
-
-  // 先下掉该用户在其他麦位
-  // 先校验目标麦位：校验失败时不能动用户原有座位，否则会白丢座位
-  const allSeats = stmtGetSeats.all(req.params.id);
-  const target = allSeats.find(s => s.seat_index === seatIndex);
-  if (target && target.user_id && target.user_id !== req.user.userId) {
-    return res.status(409).json({ error: '该麦位已被占用' });
-  }
-
-  // 主麦位（0 号）只允许房主/超级管理员就座，避免普通成员直接占房主位
-  if (seatIndex === 0) {
-    const meForSeat = currentDbUser(req);
-    const seatOwner = room.ownerUserId === req.user.userId ||
-      isSuperAdmin(req.user) ||
-      isRootSuperAccount(meForSeat?.name || '');
-    if (!seatOwner) return res.status(403).json({ error: '主麦位仅房主可用' });
-  }
-
-  // 校验通过后再下掉该用户原来的座位
-  const myOldSeat = stmtFindSeatByUser.get(req.params.id, req.user.userId);
-  if (myOldSeat) {
-    stmtInsertSeat.run(req.params.id, myOldSeat.seat_index, null, null, null, 0, 0, now);
-  }
-
-  stmtInsertSeat.run(req.params.id, seatIndex, req.user.userId, myNick, myAvatar, target?.is_muted || 0, 0, now);
-  const seat = {
-    id: `seat_${seatIndex}`,
-    room_id: req.params.id,
-    seat_index: seatIndex,
-    user_id: req.user.userId,
-    user_name: myNick,
-    user_avatar: myAvatar,
-    is_muted: target?.is_muted || false,
-    is_speaking: false,
-    updated_at: new Date(now).toISOString(),
-  };
-  wsBroadcast(req.params.id, { type: 'seat_update', seat });
-  res.json({ success: true, seat });
-});
-
-app.post('/api/rooms/:id/leave-seat', authSession, (req, res) => {
-  const room = rooms[req.params.id];
-  if (!room) return res.status(404).json({ error: '房间不存在' });
-  const mySeat = stmtFindSeatByUser.get(req.params.id, req.user.userId);
-  if (!mySeat) return res.status(404).json({ error: '你不在麦上' });
-  const now = Date.now();
-  stmtInsertSeat.run(req.params.id, mySeat.seat_index, null, null, null, 0, 0, now);
-  const seat = {
-    id: `seat_${mySeat.seat_index}`,
-    room_id: req.params.id,
-    seat_index: mySeat.seat_index,
-    user_id: null,
-    user_name: null,
-    user_avatar: null,
-    is_muted: false,
-    is_speaking: false,
-    updated_at: new Date(now).toISOString(),
-  };
-  wsBroadcast(req.params.id, { type: 'seat_update', seat });
-  res.json({ success: true, seat });
-});
-
-app.post('/api/rooms/:id/seat-status', authSession, (req, res) => {
-  const room = rooms[req.params.id];
-  if (!room) return res.status(404).json({ error: '房间不存在' });
-  const { isMuted } = req.body || {};
-  const mySeat = stmtFindSeatByUser.get(req.params.id, req.user.userId);
-  if (!mySeat) return res.status(404).json({ error: '你不在麦上' });
-  const now = Date.now();
-  stmtUpdateSeatMute.run(isMuted ? 1 : 0, now, req.params.id, mySeat.seat_index);
-  const seat = {
-    id: `seat_${mySeat.seat_index}`,
-    room_id: req.params.id,
-    seat_index: mySeat.seat_index,
-    user_id: mySeat.user_id,
-    user_name: mySeat.user_name,
-    user_avatar: mySeat.user_avatar || '',
-    is_muted: !!isMuted,
-    is_speaking: !!mySeat.is_speaking,
-    updated_at: new Date(now).toISOString(),
-  };
-  wsBroadcast(req.params.id, { type: 'seat_update', seat });
-  res.json({ success: true, seat });
-});
-
 // ============ DakeMusic: 房间点歌台 ============
 // 队列存于 room.musicQueue（内存），正在播的存 room.currentTrack。
 // 权限：房主或当前在麦上的人 = DJ，可切歌/删歌；任何人可点歌、可删自己点的。
@@ -1294,11 +1146,8 @@ app.post('/api/rooms/:id/seat-status', authSession, (req, res) => {
 /** 判断用户是否为 DJ（房主 或 当前在麦上） */
 function isRoomDJ(room, userId) {
   if (!room || !userId) return false;
-  if (room.ownerUserId === userId) return true;
-  try {
-    const seats = stmtGetSeats.all(room.id);
-    return seats.some(s => s.user_id === userId);
-  } catch { return false; }
+  // 麦位系统已经去掉，点歌权限只看是不是房主
+  return room.ownerUserId === userId;
 }
 
 /** 惰性初始化房间队列 */
@@ -1707,14 +1556,6 @@ wss.on('connection', (ws, req) => {
         }
         info.roomId = msg.roomId;
         wsJoinRoom(ws, msg.roomId);
-        // 推送历史消息和麦位
-        const seats = getOrInitSeats(msg.roomId);
-        ws.send(JSON.stringify({ type: 'seat_list', seats: seats.map(r => ({
-          id: `seat_${r.seat_index}`, room_id: r.room_id, seat_index: r.seat_index,
-          user_id: r.user_id, user_name: r.user_name, user_avatar: r.user_avatar || '',
-          is_muted: !!r.is_muted, is_speaking: !!r.is_speaking,
-          updated_at: new Date(r.updated_at).toISOString(),
-        })) }));
         const messages = stmtGetMessages.all(msg.roomId, 50);
         messages.reverse();
         ws.send(JSON.stringify({ type: 'message_history', messages: messages.map(r => ({
@@ -1839,7 +1680,6 @@ const ttlTimer = setInterval(() => {
         logger.warn('delete_livekit_room_failed_sync', { roomId: id, error: e?.message || String(e) });
       }
       stmtDeleteRoomMessages.run(id);
-      stmtDeleteRoomSeats.run(id);
       changed = true;
       logger.info('room.ttl_destroy', { roomId: id });
     }

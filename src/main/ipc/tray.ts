@@ -11,6 +11,8 @@ export const registerTrayHandlers = () => {
         ...(typeof payload.isPlaying === 'boolean' ? { isPlaying: payload.isPlaying } : {}),
         ...(payload.playMode ? { playMode: payload.playMode } : {}),
         ...(typeof payload.volume === 'number' ? { volume: payload.volume } : {}),
+        ...(typeof payload.title === 'string' ? { title: payload.title } : {}),
+        ...(typeof payload.artist === 'string' ? { artist: payload.artist } : {}),
       });
     },
   );

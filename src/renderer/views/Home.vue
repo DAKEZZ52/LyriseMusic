@@ -729,22 +729,16 @@ const handleRejectAgreement = () => {
             </div>
           </template>
 
-          <!-- 功能入口：简谱 / 语聊房 / 人声分离，配色跟随当前歌曲封面 -->
+          <!-- 功能入口：小房间 / 人声分离，配色跟随当前歌曲封面 -->
           <div
             class="feature-row"
             :style="featureTint ? { '--feature-tint': featureTint } : undefined"
           >
-            <button type="button" class="feature-item" @click="openFeature('score')">
-              <span class="feature-icon">
-                <Icon :icon="iconMusic" width="16" height="16" />
-              </span>
-              <span class="feature-label">简谱</span>
-            </button>
             <button type="button" class="feature-item" @click="openFeature('chatroom-list')">
               <span class="feature-icon">
                 <Icon :icon="iconMicrophone" width="16" height="16" />
               </span>
-              <span class="feature-label">语聊房</span>
+              <span class="feature-label">小房间</span>
             </button>
             <button type="button" class="feature-item" @click="openFeature('separator')">
               <span class="feature-icon">

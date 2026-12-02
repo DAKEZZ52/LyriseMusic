@@ -1,5 +1,5 @@
 /**
- * LyriseMusic 语聊房模块
+ * LyriseMusic 小房间模块
  * 作者：Koason
  * 文件：livekitClient.ts
  * 描述：LiveKit 音视频客户端封装 - 房间连接/成员管理/消息收发/设备管理
@@ -491,7 +491,7 @@ export class LiveKitClient {
         try {
           const el = track.attach();
           el.style.display = 'none';
-          el.className = 'lk-voice-audio'; // 标记为语聊房音频，与播放器区分
+          el.className = 'lk-voice-audio'; // 标记为小房间音频，与播放器区分
           document.body.appendChild(el);
         } catch (e) {
           console.warn('[LiveKit] 音频 attach 失败:', e);

@@ -7,7 +7,7 @@ import { withImageCorsHeader } from './imageCors';
  *
  * 1. CSP：只允许 self + 可信的验证码域，禁止 eval / object / 外部 frame
  * 2. 导航拦截：窗口只能停留在应用自己的页面，外链交给系统浏览器
- * 3. 权限：只放行音频采集（语聊房），其它一律拒绝
+ * 3. 权限：只放行音频采集（小房间），其它一律拒绝
  *
  * 说明：index.html 里有一段内联脚本负责首帧主题，为避免闪白保留了
  * 'unsafe-inline'；但外部脚本仍被限制在 self 与腾讯验证码域内。

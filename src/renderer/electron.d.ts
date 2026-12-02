@@ -1,45 +1,3 @@
-import type { ApiServerStatus } from '../shared/apiServer';
-import type {
-  AppInfoResult,
-  UpdateDownloadResult,
-  UpdateInstallResult,
-  UpdateState,
-} from '../shared/app';
-import type { PlayMode } from '../shared/playback';
-import type { TrackTransitionPlaybackInfo } from '../shared/trackTransition';
-import type { SleepTimerAction, SleepTimerActionResult } from '../shared/sleepTimer';
-import type {
-  DownloadCreateRequest,
-  DownloadEvent,
-  DownloadSettings,
-  DownloadTaskSnapshot,
-} from '../shared/download';
-import type {
-  SeparatorPcmInput,
-  SeparatorProgress,
-  SeparatorModelInfo,
-  SeparatorOutput,
-  SeparatorResult,
-} from '../shared/separator';
-import type {
-  DuplicateGroup,
-  DuplicateRemoveResult,
-  LocalMusicAddFilesResult,
-  LocalMusicLibrary,
-  LocalTagSnapshot,
-  LocalTagUpdate,
-  LocalTagWriteResult,
-} from '../shared/localMusic';
-import type {
-  ScoreCacheChange,
-  ScoreCacheEntry,
-  ScoreDoc,
-  ScoreEngineStatus,
-  ScoreOptions,
-  ScorePcmInput,
-  ScoreProgress,
-  ScoreResult,
-} from '../shared/scoreflow';
 import type { ShortcutRegistrationRequest, ShortcutRegistrationResult } from '../shared/shortcuts';
 import type {
   DesktopLyricCommand,
@@ -257,28 +215,6 @@ export interface IElectronAPI {
     revealDir: (dir: string) => Promise<boolean>;
     onProgress: (func: (progress: SeparatorProgress) => void) => () => void;
   };
-  scoreflow: {
-    engineStatus: () => Promise<ScoreEngineStatus>;
-    transcribe: (input: ScorePcmInput, options?: ScoreOptions) => Promise<ScoreResult>;
-    cancel: () => Promise<boolean>;
-    exportJson: (doc: ScoreDoc, suggestedName?: string) => Promise<string | null>;
-    exportMidi: (data: Uint8Array, suggestedName?: string) => Promise<string | null>;
-    exportImage: (dataUrl: string, suggestedName?: string) => Promise<string | null>;
-    onProgress: (func: (progress: ScoreProgress) => void) => () => void;
-    cacheRead: (key: string) => Promise<ScoreCacheEntry | null>;
-    cacheWrite: (payload: {
-      key: string;
-      label: string;
-      doc: ScoreDoc;
-      engineVersion?: string;
-    }) => Promise<string>;
-    cacheList: () => Promise<{
-      dir: string;
-      entries: { key: string; label: string; savedAt: number }[];
-    }>;
-    cacheOpenDir: () => Promise<string>;
-    onCacheChanged: (func: (change: ScoreCacheChange) => void) => () => void;
-  };
   localMusic: {
     listLibraries: () => Promise<LocalMusicLibrary[]>;
     pickFolder: () => Promise<string | null>;
@@ -345,8 +281,19 @@ export interface IElectronAPI {
     clearUploadFiles: () => Promise<{ ok: true }>;
   };
   tray: {
-    syncPlayback: (payload: { isPlaying?: boolean; playMode?: PlayMode; volume?: number }) => void;
+    syncPlayback: (payload: {
+      isPlaying?: boolean;
+      playMode?: PlayMode;
+      volume?: number;
+      title?: string;
+      artist?: string;
+    }) => void;
     onSetPlayMode: (func: (playMode: PlayMode) => void) => () => void;
+    onSetVolume: (func: (volume: number) => void) => () => void;
+  };
+  /** 自绘托盘菜单。窗口里只调 action 一个方法。 */
+  trayMenu: {
+    action: (act: string, value?: number) => void;
   };
   power: {
     executeSleepTimerAction: (

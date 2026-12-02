@@ -418,7 +418,9 @@ async function start() {
     // 分离完成，自动保存到保存位置
     busy.value = 'save';
     progress.value = { stage: 'save', percent: 0 };
-    output.value = await window.electron.separator.save(result.value.cacheId, saveDir.value);
+    const cacheId = result.value?.cacheId;
+    if (!cacheId) throw new Error('分离结果已丢失，请重新分离');
+    output.value = await window.electron.separator.save(cacheId, saveDir.value);
     result.value = null;
     toastStore.success(`分离完成，已保存到「${saveDir.value}」`);
   } catch (err) {

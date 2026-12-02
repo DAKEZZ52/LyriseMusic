@@ -49,17 +49,6 @@ import type {
   LocalTagUpdate,
   LocalTagWriteResult,
 } from '../shared/localMusic';
-import {
-  SCOREFLOW_IPC_CHANNELS,
-  type ScoreCacheChange,
-  type ScoreCacheEntry,
-  type ScoreDoc,
-  type ScoreEngineStatus,
-  type ScoreOptions,
-  type ScorePcmInput,
-  type ScoreProgress,
-  type ScoreResult,
-} from '../shared/scoreflow';
 import type {
   AudioEffectPlaybackOptions,
   DownloadCommunityAudioEffectRequest,
@@ -498,60 +487,6 @@ contextBridge.exposeInMainWorld('electron', {
     },
   },
 
-  // 扒谱：本地 Python 引擎把音频转成简谱，进度经 progress 事件推送。
-  // 注意 transcribe 刻意不走 invokeWithPlainPayload：PCM 是 Float32Array，
-  // 套进对象里会被 JSON 化（一首歌上百万个采样点），要直接交给结构化克隆。
-  scoreflow: {
-    engineStatus: () =>
-      invokeWithPlainPayload<ScoreEngineStatus>(SCOREFLOW_IPC_CHANNELS.engineStatus),
-    transcribe: (input: ScorePcmInput, options?: ScoreOptions) =>
-      ipcRenderer.invoke(SCOREFLOW_IPC_CHANNELS.transcribe, {
-        input: {
-          channels: input.channels,
-          sampleRate: input.sampleRate,
-          data: input.data,
-          baseName: input.baseName,
-        },
-        options: options ? toPlainIpcPayload(options) : undefined,
-      }) as Promise<ScoreResult>,
-    cancel: () => invokeWithPlainPayload<boolean>(SCOREFLOW_IPC_CHANNELS.cancel),
-    exportJson: (doc: ScoreDoc, suggestedName?: string) =>
-      invokeWithPlainPayload<string | null>(SCOREFLOW_IPC_CHANNELS.exportJson, {
-        doc,
-        suggestedName,
-      }),
-    exportMidi: (data: Uint8Array, suggestedName?: string) =>
-      ipcRenderer.invoke(SCOREFLOW_IPC_CHANNELS.exportMidi, { data, suggestedName }) as Promise<
-        string | null
-      >,
-    exportImage: (dataUrl: string, suggestedName?: string) =>
-      invokeWithPlainPayload<string | null>(SCOREFLOW_IPC_CHANNELS.exportImage, {
-        dataUrl,
-        suggestedName,
-      }),
-    onProgress: (func: (progress: ScoreProgress) => void) => {
-      const listener = (_event: Electron.IpcRendererEvent, progress: ScoreProgress) =>
-        func(progress);
-      ipcRenderer.on(SCOREFLOW_IPC_CHANNELS.progress, listener);
-      return () => ipcRenderer.removeListener(SCOREFLOW_IPC_CHANNELS.progress, listener);
-    },
-    cacheRead: (key: string) =>
-      invokeWithPlainPayload<ScoreCacheEntry | null>(SCOREFLOW_IPC_CHANNELS.cacheRead, key),
-    cacheWrite: (payload: { key: string; label: string; doc: ScoreDoc; engineVersion?: string }) =>
-      invokeWithPlainPayload<string>(SCOREFLOW_IPC_CHANNELS.cacheWrite, payload),
-    cacheList: () =>
-      invokeWithPlainPayload<{
-        dir: string;
-        entries: { key: string; label: string; savedAt: number }[];
-      }>(SCOREFLOW_IPC_CHANNELS.cacheList),
-    cacheOpenDir: () => invokeWithPlainPayload<string>(SCOREFLOW_IPC_CHANNELS.cacheOpenDir),
-    onCacheChanged: (func: (change: ScoreCacheChange) => void) => {
-      const listener = (_event: Electron.IpcRendererEvent, change: ScoreCacheChange) =>
-        func(change);
-      ipcRenderer.on(SCOREFLOW_IPC_CHANNELS.cacheChanged, listener);
-      return () => ipcRenderer.removeListener(SCOREFLOW_IPC_CHANNELS.cacheChanged, listener);
-    },
-  },
   diagnostics: {
     getMemory: async (label?: string): Promise<DiagnosticsMemorySnapshot> => ({
       capturedAt: Date.now(),
@@ -607,12 +542,28 @@ contextBridge.exposeInMainWorld('electron', {
     clearUploadFiles: () => ipcRenderer.invoke('cloud:clear-upload-files') as Promise<{ ok: true }>,
   },
   tray: {
-    syncPlayback: (payload: { isPlaying?: boolean; playMode?: PlayMode; volume?: number }) =>
-      sendWithPlainPayload('tray:sync-playback', payload),
+    syncPlayback: (payload: {
+      isPlaying?: boolean;
+      playMode?: PlayMode;
+      volume?: number;
+      title?: string;
+      artist?: string;
+    }) => sendWithPlainPayload('tray:sync-playback', payload),
     onSetPlayMode: (func: (playMode: PlayMode) => void) => {
       const listener = (_event: Electron.IpcRendererEvent, playMode: PlayMode) => func(playMode);
       ipcRenderer.on('tray:set-play-mode', listener);
       return () => ipcRenderer.removeListener('tray:set-play-mode', listener);
+    },
+    onSetVolume: (func: (volume: number) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, volume: number) => func(volume);
+      ipcRenderer.on('tray:set-volume', listener);
+      return () => ipcRenderer.removeListener('tray:set-volume', listener);
+    },
+  },
+  // 自绘托盘菜单用。窗口里只调这一个方法。
+  trayMenu: {
+    action: (act: string, value?: number) => {
+      ipcRenderer.send('tray-menu:action', act, value);
     },
   },
   power: {

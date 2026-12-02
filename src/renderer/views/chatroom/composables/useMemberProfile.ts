@@ -1,5 +1,5 @@
 /**
- * LyriseMusic 语聊房 - 成员资料卡
+ * LyriseMusic 小房间 - 成员资料卡
  * 描述：成员资料弹窗、加载状态与资料墙图片预览。
  */
 import { ref } from 'vue';

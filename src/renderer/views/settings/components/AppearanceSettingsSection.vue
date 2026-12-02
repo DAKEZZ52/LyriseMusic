@@ -155,8 +155,8 @@ const handleCustomBgUpload = (event: Event) => {
   input.value = '';
 };
 
-// LyriseMusic 语聊房模块 - 作者：Koason
-// 描述：语聊房背景图上传与设置
+// LyriseMusic 小房间模块 - 作者：Koason
+// 描述：小房间背景图上传与设置
 const chatroomBgInputRef = ref<HTMLInputElement | null>(null);
 const handleChatroomBgUpload = (event: Event) => {
   const input = event.target as HTMLInputElement;
@@ -185,7 +185,7 @@ const handleChatroomBgUpload = (event: Event) => {
       ctx.drawImage(img, 0, 0, width, height);
       const compressed = canvas.toDataURL('image/jpeg', 0.85);
       settingStore.setChatroomBackgroundImage(compressed);
-      toastStore.info('语聊房背景已设置');
+      toastStore.info('小房间背景已设置');
     };
     img.src = e.target?.result as string;
   };
@@ -638,17 +638,17 @@ const handleChatroomBgUpload = (event: Event) => {
       </div>
     </template>
 
-    <!-- LyriseMusic 语聊房模块 - 作者：Koason -->
-    <!-- 描述：语聊房自定义背景图设置项 -->
+    <!-- LyriseMusic 小房间模块 - 作者：Koason -->
+    <!-- 描述：小房间自定义背景图设置项 -->
     <div class="settings-divider"></div>
     <div class="settings-item items-start">
       <div class="space-y-3 w-full">
         <div class="space-y-1">
-          <h3 class="font-semibold">语聊房背景图</h3>
-          <p class="text-sm text-text-secondary">上传图片作为语聊房界面背景，自动压缩以保证流畅</p>
+          <h3 class="font-semibold">小房间背景图</h3>
+          <p class="text-sm text-text-secondary">上传图片作为小房间界面背景，自动压缩以保证流畅</p>
         </div>
         <div v-if="settingStore.chatroomBackgroundImage" class="space-y-3">
-          <div class="text-sm text-text-secondary">当前语聊房背景</div>
+          <div class="text-sm text-text-secondary">当前小房间背景</div>
           <div
             class="w-full h-28 rounded-xl border overflow-hidden bg-contain bg-center bg-no-repeat bg-[var(--control-muted-bg)]"
             :style="{ backgroundImage: `url(${settingStore.chatroomBackgroundImage})` }"
@@ -682,7 +682,7 @@ const handleChatroomBgUpload = (event: Event) => {
       <div class="settings-divider"></div>
       <div class="settings-item">
         <div class="space-y-1">
-          <h3 class="font-semibold">语聊房背景遮罩浓度</h3>
+          <h3 class="font-semibold">小房间背景遮罩浓度</h3>
           <p class="text-sm text-text-secondary">调整背景上方的暗色遮罩，保证文字清晰可读</p>
         </div>
         <Slider
@@ -693,7 +693,7 @@ const handleChatroomBgUpload = (event: Event) => {
           :step="5"
           show-value
           value-suffix="%"
-          aria-label="语聊房背景遮罩浓度"
+          aria-label="小房间背景遮罩浓度"
           @update:model-value="settingStore.setChatroomBackgroundOverlay($event)"
         />
       </div>

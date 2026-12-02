@@ -1,8 +1,8 @@
 /**
- * LyriseMusic 语聊房模块
+ * LyriseMusic 小房间模块
  * 作者：Koason
  * 文件：chatRoom.ts (store)
- * 描述：语聊房状态管理 - 房间列表/成员/消息/LiveKit 连接
+ * 描述：小房间状态管理 - 房间列表/成员/消息/LiveKit 连接
  */
 import { defineStore } from 'pinia';
 import { ref, computed, watch } from 'vue';
@@ -41,7 +41,6 @@ export const useChatRoomStore = defineStore('chatRoom', () => {
   const currentRoomCoverImage = ref('');
   const currentRoomOwnerName = ref('');
   // LyriseMusic: 房间座位模式（normal=9宫格 / duet=对唱2麦位），由房主切换，服务器广播
-  const currentRoomSeatMode = ref<'normal' | 'duet'>('normal');
   // LyriseMusic: 房内每个人的麦位框/声波皮肤 URL（identity -> {frameUrl, auralUrl}），通过 LiveKit 数据通道同步
   const userStyles = ref<Record<string, { frameUrl: string; auralUrl: string }>>({});
   const members = ref<RoomMember[]>([]);
@@ -295,8 +294,6 @@ export const useChatRoomStore = defineStore('chatRoom', () => {
     currentRoomCoverImage.value = result.coverImage || '';
     // 优先显示房主昵称，没有再退回账号
     currentRoomOwnerName.value = result.ownerNickname || result.ownerName || '';
-    // LyriseMusic: 房间座位模式（对唱/普通）
-    currentRoomSeatMode.value = result.seatMode === 'duet' ? 'duet' : 'normal';
     myIdentity.value = result.identity;
     myName.value = result.myNickname || loginName.value || '用户';
     isSuperAdmin.value = !!result.isSuperAdmin;
@@ -323,6 +320,21 @@ export const useChatRoomStore = defineStore('chatRoom', () => {
     members.value.forEach((m) => {
       if (m.avatar) memberAvatars.value[m.identity] = m.avatar;
     });
+
+    // 先拉一次自己的资料：头像存在服务端 users.avatar 里，
+    // 之前 join 之后从没调过 fetchMyProfile，所以 myAvatar 一直是空的。
+    await fetchMyProfile();
+
+    // 再把头像写进 LiveKit metadata，别人才能拿到。
+    const savedAvatar = (myAvatar.value || localStorage.getItem('chatroom_avatarImage') || '').trim();
+    if (savedAvatar) {
+      myAvatar.value = savedAvatar;
+      memberAvatars.value[result.identity] = savedAvatar;
+      const me = members.value.find((m) => m.identity === result.identity);
+      if (me && !me.avatar) me.avatar = savedAvatar;
+      void client.updateLocalMetadata(savedAvatar).catch(() => {});
+    }
+
     isMuted.value = true;
     // 进房间默认闭麦，确保不显示正在说话
     members.value.forEach((m) => {
@@ -358,7 +370,6 @@ export const useChatRoomStore = defineStore('chatRoom', () => {
     currentRoomDescription.value = '';
     currentRoomCoverImage.value = '';
     currentRoomOwnerName.value = '';
-    currentRoomSeatMode.value = 'normal';
     userStyles.value = {};
     myIdentity.value = '';
     ownerIdentity.value = '';
@@ -607,7 +618,6 @@ export const useChatRoomStore = defineStore('chatRoom', () => {
     currentRoomDescription,
     currentRoomCoverImage,
     currentRoomOwnerName,
-    currentRoomSeatMode,
     userStyles,
     members,
     memberAvatars,

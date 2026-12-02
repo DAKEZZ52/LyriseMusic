@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * ChatRoomBackground — 语聊房背景层
+ * ChatRoomBackground — 小房间背景层
  * 有自定义背景图时显示图片+遮罩，否则显示内置 CSS 星空极光。
  * 纯展示组件，只读取 settingStore。
  */

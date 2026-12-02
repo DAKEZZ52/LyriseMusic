@@ -103,12 +103,6 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '人声分离', keepAlive: true },
       },
       {
-        path: 'score',
-        name: 'score',
-        component: () => import('@/views/Score.vue'),
-        meta: { title: '简谱', keepAlive: true },
-      },
-      {
         path: 'purchased',
         name: 'purchased',
         component: () => import('@/views/Purchased.vue'),
@@ -128,13 +122,13 @@ const routes: RouteRecordRaw[] = [
         path: 'chatroom',
         name: 'chatroom-list',
         component: () => import('@/views/chatroom/ChatRoomList.vue'),
-        meta: { title: '聊天房' },
+        meta: { title: '小房间' },
       },
       {
         path: 'chatroom/room',
         name: 'chatroom',
         component: () => import('@/views/chatroom/ChatRoom.vue'),
-        meta: { title: '聊天房' },
+        meta: { title: '小房间' },
       },
       {
         path: 'chatroom/profile',

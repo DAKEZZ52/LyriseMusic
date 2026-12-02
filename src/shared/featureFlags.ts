@@ -6,7 +6,7 @@
  * 放在 shared 里是为了能脱离 electron 单测（remoteFlags.ts 需要 net/app）。
  */
 
-export type RemoteFeatureKey = 'separator' | 'scoreflow';
+export type RemoteFeatureKey = 'separator';
 
 export interface FeatureFlag {
   enabled: boolean;
@@ -18,7 +18,6 @@ export type RemoteFeatureFlags = Record<RemoteFeatureKey, FeatureFlag>;
 /** 默认全部开启：接口挂了或返回脏数据时不能误伤用户 */
 export const DEFAULT_FEATURE_FLAGS: RemoteFeatureFlags = {
   separator: { enabled: true, message: '' },
-  scoreflow: { enabled: true, message: '' },
 };
 
 export const REMOTE_FEATURE_KEYS = Object.keys(DEFAULT_FEATURE_FLAGS) as RemoteFeatureKey[];
@@ -30,8 +29,7 @@ export const REMOTE_FEATURE_KEYS = Object.keys(DEFAULT_FEATURE_FLAGS) as RemoteF
 export const parseFeatureFlags = (data: unknown): RemoteFeatureFlags => {
   const features: RemoteFeatureFlags = {
     separator: { ...DEFAULT_FEATURE_FLAGS.separator },
-    scoreflow: { ...DEFAULT_FEATURE_FLAGS.scoreflow },
-  };
+    };
   const source = (data as { features?: Record<string, unknown> } | null)?.features;
   if (!source || typeof source !== 'object') return features;
 

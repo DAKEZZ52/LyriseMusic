@@ -1,5 +1,5 @@
 <!--
-  LyriseMusic 语聊房模块
+  LyriseMusic 小房间模块
   作者：Koason
   文件：ChatRoomFloating.vue
   描述：悬浮窗组件 - 可拖动的悬浮房间卡片 / 收起态小圆钮
@@ -307,7 +307,7 @@ async function toggleMic() {
               </template>
             </Tooltip>
           </div>
-          <div class="crf-name">{{ store.currentRoomName || 'DM-SmallRoom' }}</div>
+          <div class="crf-name">{{ store.currentRoomName || '小房间' }}</div>
           <div class="crf-line3">
             <span class="crf-online">{{ store.memberCount }} 人在线</span>
             <Tooltip :content="store.isMicEnabled ? '点击闭麦' : '点击开麦'">
