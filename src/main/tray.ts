@@ -133,7 +133,10 @@ const applyTrayImageIfNeeded = () => {
 const forwardCommandToRenderer = (command: TrayCommand) => {
   const win = trayContext?.getMainWindow();
   if (!win || win.isDestroyed()) return;
-  win.webContents.send('tray:command', command);
+  // 走的是快捷键那条通道：preload 的 shortcuts.onTrigger 收到后交给
+  // executeShortcutCommand 执行。托盘菜单、缩略图按钮、全局热键共用这一条，
+  // 别再另开通道——渲染层没有监听 'tray:command'，发过去就是石沉大海。
+  win.webContents.send('shortcut-trigger', command);
 };
 
 const setPlayModeFromTray = (mode: PlayMode) => {
@@ -223,6 +226,7 @@ const buildMenuState = (): TrayMenuState => {
 
 /** 菜单窗口点了某一项。 */
 const handleMenuAction = (action: string, value?: number) => {
+  log.info('[TrayMenu] action', { action, value });
   switch (action) {
     case 'toggle':
       forwardCommandToRenderer('togglePlayback');
