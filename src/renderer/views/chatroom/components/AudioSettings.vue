@@ -12,6 +12,7 @@
  */
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useMicGain } from '@/composables/useMicGain';
+import Tooltip from '@/components/ui/Tooltip.vue';
 import { logger } from '@/utils/logger';
 
 const props = defineProps<{ open: boolean }>();
@@ -195,7 +196,9 @@ onUnmounted(() => {
         <section>
           <div class="label">麦克风</div>
           <div class="row-inline">
-            <span class="cur" :title="micLabel">{{ micLabel }}</span>
+            <Tooltip :content="micLabel" overflow-only>
+              <span class="cur">{{ micLabel }}</span>
+            </Tooltip>
             <span class="state" :class="{ on: adsMicOn && !adsMuted }">
               {{ adsMicOn && !adsMuted ? '开麦中' : '已闭麦' }}
             </span>
@@ -223,7 +226,9 @@ onUnmounted(() => {
         <section>
           <div class="label">扬声器</div>
           <div class="row-inline">
-            <span class="cur" :title="speakerLabel">{{ speakerLabel }}</span>
+            <Tooltip :content="speakerLabel" overflow-only>
+              <span class="cur">{{ speakerLabel }}</span>
+            </Tooltip>
             <button class="mini" @click="toggleSpeakerMute">
               {{ speakerMuted ? '取消静音' : '静音' }}
             </button>

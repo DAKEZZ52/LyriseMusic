@@ -7,14 +7,12 @@ test('reads the real endpoint shape', () => {
   const payload = {
     webroom: { mode: 'maintenance', message: '暂不开启，理解', updatedAt: 1794597115587 },
     features: {
-      separator: { enabled: true, message: '' },
-      scoreflow: { enabled: false, message: '' },
+      separator: { enabled: false, message: '' },
     },
   };
 
   assert.deepEqual(parseFeatureFlags(payload), {
-    separator: { enabled: true, message: '' },
-    scoreflow: { enabled: false, message: '' },
+    separator: { enabled: false, message: '' },
   });
 });
 
@@ -24,8 +22,6 @@ test('keeps the server message so the client can show the reason', () => {
   });
   assert.equal(flags.separator.enabled, false);
   assert.equal(flags.separator.message, '模型维护中，预计今晚恢复');
-  // 没提到的功能保持默认开启
-  assert.equal(flags.scoreflow.enabled, true);
 });
 
 test('missing, malformed or dirty payloads fall back to everything enabled', () => {
@@ -45,15 +41,14 @@ test('missing, malformed or dirty payloads fall back to everything enabled', () 
   for (const payload of cases) {
     const flags = parseFeatureFlags(payload);
     assert.equal(flags.separator.enabled, true, `应回落到开启: ${JSON.stringify(payload)}`);
-    assert.equal(flags.scoreflow.enabled, true);
   }
 });
 
 test('does not mutate the defaults between calls', () => {
-  const disabled = parseFeatureFlags({ features: { scoreflow: { enabled: false } } });
-  assert.equal(disabled.scoreflow.enabled, false);
-  assert.equal(DEFAULT_FEATURE_FLAGS.scoreflow.enabled, true, '默认值不能被解析结果改写');
-  assert.equal(parseFeatureFlags({}).scoreflow.enabled, true);
+  const disabled = parseFeatureFlags({ features: { separator: { enabled: false } } });
+  assert.equal(disabled.separator.enabled, false);
+  assert.equal(DEFAULT_FEATURE_FLAGS.separator.enabled, true, '默认值不能被解析结果改写');
+  assert.equal(parseFeatureFlags({}).separator.enabled, true);
 });
 
 test('non-string message becomes an empty string', () => {

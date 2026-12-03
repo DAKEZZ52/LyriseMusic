@@ -11,6 +11,7 @@ import { useChatRoomStore } from '@/stores/chatRoom';
 import { useSettingStore } from '@/stores/setting';
 import { roomApi } from '@/utils/roomApi';
 import Button from '@/components/ui/Button.vue';
+import Tooltip from '@/components/ui/Tooltip.vue';
 import { logger } from '@/utils/logger';
 // LyriseMusic: 默认房间封面
 import defaultCover from '/lyrise-default-room-cover.png?url';
@@ -706,7 +707,9 @@ async function onEditCoverSelected(e: Event) {
               <img :src="coverSrc(room.coverImage)" alt="" />
               <span v-if="isCurrentRoom(room.id)" class="rc-badge on">当前</span>
               <span v-else-if="isLastRoom(room.id)" class="rc-badge off">上次</span>
-              <span v-if="room.hasPassword" class="rc-lock" title="有密码">🔒</span>
+              <Tooltip v-if="room.hasPassword" content="有密码">
+                <span class="rc-lock">🔒</span>
+              </Tooltip>
             </div>
 
             <div class="rc-body">
@@ -724,20 +727,20 @@ async function onEditCoverSelected(e: Event) {
                 {{ isCurrentRoom(room.id) ? '回到' : '加入' }}
               </button>
               <template v-if="room.isOwner || room.isSuperAdmin">
-                <button class="rc-icon" title="编辑" @click="openEditDialog(room)">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M4 20h4L19 9l-4-4L4 16v4z" />
-                  </svg>
-                </button>
-                <button
-                  class="rc-icon danger"
-                  title="删除"
-                  @click="handleDeleteRoom(room.id, room.name)"
-                >
-                  <svg viewBox="0 0 24 24">
-                    <path d="M4 7h16M9 7V5h6v2M7 7v12h10V7" />
-                  </svg>
-                </button>
+                <Tooltip content="编辑">
+                  <button class="rc-icon" @click="openEditDialog(room)">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M4 20h4L19 9l-4-4L4 16v4z" />
+                    </svg>
+                  </button>
+                </Tooltip>
+                <Tooltip content="删除">
+                  <button class="rc-icon danger" @click="handleDeleteRoom(room.id, room.name)">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M4 7h16M9 7V5h6v2M7 7v12h10V7" />
+                    </svg>
+                  </button>
+                </Tooltip>
               </template>
             </div>
           </div>
