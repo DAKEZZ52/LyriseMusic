@@ -9,8 +9,8 @@
  * 纯函数，放 utils 里方便单测。
  */
 
-/** 本机（当前登录设备）的客户端名 */
-export const LOCAL_CLIENT_LABEL = '里拉音乐';
+/** 本机（当前登录设备）的客户端名。PC 版叫 Lyrise 音乐，安卓那边才是里拉音乐不同名。 */
+export const LOCAL_CLIENT_LABEL = 'Lyrise 音乐';
 
 /** appid → 客户端名。3116/3166 是概念版，1001/1002/1005 是标准版酷狗音乐。 */
 const CLIENT_APPID_LABELS: Record<string, string> = {

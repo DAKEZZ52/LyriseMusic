@@ -26,7 +26,7 @@ test('标准版 appid 标成酷狗音乐', () => {
   }
 });
 
-test('本机那条覆盖成里拉音乐，不管 appid 是什么', () => {
+test('本机那条覆盖成 Lyrise 音乐，不管 appid 是什么', () => {
   assert.equal(
     resolveDevicePlatformLabel({ platform: 'Windows酷狗概念版', appid: '3116', isCurrent: true }),
     `Windows · ${LOCAL_CLIENT_LABEL}`,
