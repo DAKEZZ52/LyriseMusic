@@ -22,9 +22,10 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const express = require('express');
 const decode = require('safe-decode-uri-component');
-const { cookieToJson, randomString, getGuid, calculateMid, generateWebGLHash, isUUIDv4 } = require('./util/util');
+const { cookieToJson, getGuid, calculateMid, generateWebGLHash, isUUIDv4 } = require('./util/util');
 const { cryptoMd5 } = require('./util/crypto');
 const { createRequest } = require('./util/request');
 const dotenv = require('dotenv');
@@ -53,11 +54,21 @@ const cache = require('./util/apicache').middleware;
 const guid = cryptoMd5(getGuid());
 
 /**
- * 随机生成的 10 位大写字符串，用作默认的开发设备标识（DEV ID）
+ * 设备型号（DEV），上报给酷狗后就是「登录设备管理」里显示的那一列。
+ *
+ * 以前是 10 位随机串，同一个账号下每台电脑都是一串看不懂的乱码。
+ * PC 端没有 Build.MODEL，官方客户端显示的就是电脑名（DESKTOP-XXXX），
+ * 所以这里取主机名：去空白 → 截断 16 位 → 大写；取不到再退回 平台-架构。
  * @type {string}
  * @constant
  */
-const serverDev = randomString(10).toUpperCase();
+const serverDev = (() => {
+  const host = String(os.hostname() || '')
+    .replace(/\s+/g, '')
+    .toUpperCase();
+  if (host) return host.slice(0, 16);
+  return `${os.platform()}-${os.arch()}`.toUpperCase();
+})();
 
 /**
  * .env 环境变量配置文件路径
@@ -263,6 +274,13 @@ async function consturctServer(moduleDefs) {
     ensureCookie('KUGOU_API_PLATFORM', process.env.platform);
     ensureCookie('KUGOU_API_MID', mid);
     ensureCookie('KUGOU_API_GUID', env_guid ?? guid);
+    // 旧版本的 DEV 是 10 位随机串（如 K3J9XQ2M1Z），设备管理里显示成乱码。
+    // 命中这种旧值就丢掉，让下面的 ensureCookie 用真实设备名重新下发 Set-Cookie，
+    // 老用户升级后不用清缓存也能换成电脑名。
+    const legacyDev = String(cookies.KUGOU_API_DEV ?? '').toUpperCase();
+    if (/^[A-Z0-9]{10}$/.test(legacyDev) && legacyDev !== serverDev) {
+      delete cookies.KUGOU_API_DEV;
+    }
     ensureCookie('KUGOU_API_DEV', (process.env.KUGOU_API_DEV ?? serverDev).toUpperCase());
     ensureCookie('KUGOU_API_MAC', (process.env.KUGOU_API_MAC ?? '02:00:00:00:00:00').toUpperCase());
     ensureCookie('KUGOU_API_WEBGL', process.env.KUGOU_API_WEBGL ?? generateWebGLHash());

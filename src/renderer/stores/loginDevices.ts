@@ -2,12 +2,16 @@ import { defineStore } from 'pinia';
 import { getLoginDevices, kickLoginDevice } from '@/api/user';
 import { useDeviceStore } from '@/stores/device';
 import { ensureDevice } from '@/utils/device';
+import { resolveDevicePlatformLabel } from '@/utils/loginDeviceLabel';
 import logger from '@/utils/logger';
 
 export interface LoginDeviceSession {
   id: string;
   title: string;
   platform: string;
+  /** 卡片上显示的平台标签：「安卓 · 概念版」「Windows · 里拉音乐」等 */
+  platformLabel: string;
+  appid: string;
   loginType: string;
   location: string;
   model: string;
@@ -37,6 +41,7 @@ type LoginDeviceApiRecord = {
   app?: string;
   appid?: string | number;
   dev?: string;
+  is_current?: boolean | number | string;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -73,6 +78,7 @@ const normalizeSession = (
   const tClientver = readText(raw.ver);
   const model = readText(raw.dev);
   const platform = readText(raw.app);
+  const appid = readText(raw.appid);
   const loginType = readText(raw.login_type);
   const location = readText(raw.loc);
   const loginTime = '';
@@ -86,12 +92,17 @@ const normalizeSession = (
       : platform) ||
     `登录设备 ${index + 1}`;
   const effectiveMid = tMid || mid;
-  const isCurrent = Boolean(effectiveMid && currentMids.includes(effectiveMid));
+  // 服务端已经按 KUGOU_API_MID 标好了本机；拿不到时回落到本地 mid 比对
+  const serverCurrent = raw.is_current === true || raw.is_current === 1 || raw.is_current === '1';
+  const isCurrent = Boolean(serverCurrent || (effectiveMid && currentMids.includes(effectiveMid)));
+  const platformLabel = resolveDevicePlatformLabel({ platform, appid, isCurrent });
 
   return {
     id: effectiveMid || dfid || uuid || `${title}-${index}`,
     title,
     platform,
+    platformLabel,
+    appid,
     loginType,
     location,
     model,

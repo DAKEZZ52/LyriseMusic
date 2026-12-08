@@ -330,7 +330,7 @@ const formatDeviceTime = (value?: string | number) => {
   )}:${pad(date.getMinutes())}`;
 };
 const formatDeviceDetailLine = (device: LoginDeviceSession) =>
-  joinDeviceParts(formatDeviceLoginType(device.loginType), device.platform);
+  joinDeviceParts(formatDeviceLoginType(device.loginType), device.platformLabel);
 const formatDeviceActivityLine = (device: LoginDeviceSession) => {
   const time = formatDeviceTime(device.activeTime || device.loginTime);
   const location = formatDeviceLocation(device.location);

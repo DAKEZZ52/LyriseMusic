@@ -41,7 +41,19 @@ let serverReady = false;
 let createRequestFn: ((config: any) => Promise<any>) | null = null;
 
 // server 内部使用的全局标识
-const SERVER_DEV = 'LyriseMusic';
+//
+// DEV 就是「设备型号」这一栏，酷狗账号的登录设备管理里显示的名字取自它。
+// 之前写死 'LyriseMusic'，同一个账号下每台电脑都叫 LyriseMusic，根本分不出
+// 是哪台机器。PC 端没有 Build.MODEL，官方客户端显示的就是电脑名，所以取主机名：
+// 去空白 → 截断 16 位 → 大写；取不到再退回 平台-架构。规则与 server/server.js 保持一致。
+const resolveServerDev = () => {
+  const host = String(os.hostname() || '')
+    .replace(/\s+/g, '')
+    .toUpperCase();
+  if (host) return host.slice(0, 16);
+  return `${os.platform()}-${os.arch()}`.toUpperCase();
+};
+const SERVER_DEV = resolveServerDev();
 let guid = '';
 let mid = '';
 let webglHash = '';
