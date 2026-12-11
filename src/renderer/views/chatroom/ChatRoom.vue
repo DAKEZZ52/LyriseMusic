@@ -436,6 +436,14 @@ function timeLabel(ts: number) {
   border-bottom: 1px solid #ececee;
   overflow: hidden;
 }
+/* 右侧操作区：标题让位，滑杆和按钮保持原宽，整块不被压缩 */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
 .icon-btn,
 .mic-btn {
   border: 0;
