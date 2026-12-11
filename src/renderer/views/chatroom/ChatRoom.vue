@@ -70,6 +70,8 @@ const roomId = computed(() => store.currentRoomId || '');
 // 不能自作主张去列表里换个名字显示。
 const roomName = computed(() => (store.currentRoomName || '').trim() || '小房间');
 const members = computed<RoomMember[]>(() => store.members || []);
+/** 人少时换成居中的头像网格，左栏只剩两三个人会显得空 */
+const fewMembers = computed(() => members.value.length <= 3);
 /**
  * 消息列表。
  *
@@ -290,122 +292,128 @@ function timeLabel(ts: number) {
       </div>
     </header>
 
-    <!-- 成员横条 -->
-    <div class="members">
-      <div
-        v-for="m in members"
-        :key="m.identity"
-        class="member"
-        :class="{ speaking: m.isSpeaking, me: m.isLocal }"
-        @click="canModerate(m) && toggleMenu(m.identity)"
-      >
-        <div class="avatar">
-          <img
-            v-if="m.avatar || store.memberAvatars[m.identity]"
-            :src="m.avatar || store.memberAvatars[m.identity]"
-            alt=""
-          />
-          <span v-else class="initial" :style="{ background: avatarColor(m.name) }">
-            {{ initial(m.name) }}
-          </span>
-          <!-- 麦克风状态：开麦绿、闭麦红，比一个点直观 -->
-          <i class="mic-badge" :class="{ off: m.isMuted }">
-            <svg viewBox="0 0 24 24">
-              <path
-                d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"
-                fill="currentColor"
-                stroke="none"
-              />
-              <path
-                v-if="m.isMuted"
-                d="M4 4l16 16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3"
-              />
-            </svg>
-          </i>
-        </div>
-        <div class="mname">
-          {{ m.name }}
-          <em v-if="m.isOwner">房主</em>
-        </div>
-
-        <div v-if="menuFor === m.identity" class="ops" @click.stop>
-          <button @click="mute(m)">{{ m.isMuted ? '解除禁言' : '禁言' }}</button>
-          <button class="danger" @click="kick(m)">移出</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 消息区 -->
-    <div ref="listEl" class="messages">
-      <div v-if="!store.isConnected" class="hint">正在连接房间…</div>
-      <div
-        v-for="msg in messages"
-        :key="msg.id"
-        class="msg"
-        :class="{ system: msg.type === 'system', mine: msg.senderIdentity === myIdentity }"
-      >
-        <template v-if="msg.type === 'system'">
-          <span class="sys-text">{{ msg.content }}</span>
-        </template>
-        <template v-else>
-          <div class="avatar sm">
+    <!-- 房间主体：
+         人多 → 左成员栏 + 右聊天（桌面宽屏最顺手）
+         人少（≤3）→ 顶部居中头像网格 + 下方聊天，避免左栏空一半 -->
+    <div class="stage" :class="fewMembers ? 'stage--compact' : 'stage--rail'">
+      <div class="members">
+        <div
+          v-for="m in members"
+          :key="m.identity"
+          class="member"
+          :class="{ speaking: m.isSpeaking, me: m.isLocal }"
+          @click="canModerate(m) && toggleMenu(m.identity)"
+        >
+          <div class="avatar">
             <img
-              v-if="store.memberAvatars[msg.senderIdentity]"
-              :src="store.memberAvatars[msg.senderIdentity]"
+              v-if="m.avatar || store.memberAvatars[m.identity]"
+              :src="m.avatar || store.memberAvatars[m.identity]"
               alt=""
             />
-            <span v-else class="initial" :style="{ background: avatarColor(msg.senderName) }">
-              {{ initial(msg.senderName) }}
+            <span v-else class="initial" :style="{ background: avatarColor(m.name) }">
+              {{ initial(m.name) }}
             </span>
+            <!-- 麦克风状态：开麦绿、闭麦红，比一个点直观 -->
+            <i class="mic-badge" :class="{ off: m.isMuted }">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"
+                  fill="currentColor"
+                  stroke="none"
+                />
+                <path
+                  v-if="m.isMuted"
+                  d="M4 4l16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                />
+              </svg>
+            </i>
           </div>
-          <div class="body">
-            <div class="meta">
-              <span class="nick">{{ msg.senderName }}</span>
-              <span class="time">{{ timeLabel(msg.timestamp) }}</span>
-            </div>
-            <p class="text">{{ msg.content }}</p>
+          <div class="mname">
+            {{ m.name }}
+            <em v-if="m.isOwner">房主</em>
           </div>
-        </template>
-      </div>
-      <div v-if="messages.length === 0 && store.isConnected" class="empty">
-        还没有人说话，来一句吧
-      </div>
-    </div>
 
-    <!-- 表情面板 -->
-    <div v-if="showEmoji" class="emoji-panel">
-      <button v-for="e in EMOJIS" :key="e" class="emoji" @click="insertEmoji(e)">
-        {{ e }}
-      </button>
-    </div>
+          <div v-if="menuFor === m.identity" class="ops" @click.stop>
+            <button @click="mute(m)">{{ m.isMuted ? '解除禁言' : '禁言' }}</button>
+            <button class="danger" @click="kick(m)">移出</button>
+          </div>
+        </div>
+      </div>
 
-    <!-- 输入栏 -->
-    <footer class="composer">
-      <Tooltip content="表情">
-        <template #trigger>
-          <button class="emoji-btn" :class="{ on: showEmoji }" @click="showEmoji = !showEmoji">
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M8.5 14.5a4.2 4.2 0 0 0 7 0" />
-              <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none" />
-              <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none" />
-            </svg>
+      <section class="stage-main">
+        <!-- 消息区 -->
+        <div ref="listEl" class="messages">
+          <div v-if="!store.isConnected" class="hint">正在连接房间…</div>
+          <div
+            v-for="msg in messages"
+            :key="msg.id"
+            class="msg"
+            :class="{ system: msg.type === 'system', mine: msg.senderIdentity === myIdentity }"
+          >
+            <template v-if="msg.type === 'system'">
+              <span class="sys-text">{{ msg.content }}</span>
+            </template>
+            <template v-else>
+              <div class="avatar sm">
+                <img
+                  v-if="store.memberAvatars[msg.senderIdentity]"
+                  :src="store.memberAvatars[msg.senderIdentity]"
+                  alt=""
+                />
+                <span v-else class="initial" :style="{ background: avatarColor(msg.senderName) }">
+                  {{ initial(msg.senderName) }}
+                </span>
+              </div>
+              <div class="body">
+                <div class="meta">
+                  <span class="nick">{{ msg.senderName }}</span>
+                  <span class="time">{{ timeLabel(msg.timestamp) }}</span>
+                </div>
+                <p class="text">{{ msg.content }}</p>
+              </div>
+            </template>
+          </div>
+          <div v-if="messages.length === 0 && store.isConnected" class="empty">
+            还没有人说话，来一句吧
+          </div>
+        </div>
+
+        <!-- 表情面板 -->
+        <div v-if="showEmoji" class="emoji-panel">
+          <button v-for="e in EMOJIS" :key="e" class="emoji" @click="insertEmoji(e)">
+            {{ e }}
           </button>
-        </template>
-      </Tooltip>
-      <input
-        v-model="draft"
-        class="input"
-        type="text"
-        placeholder="说点什么…"
-        maxlength="500"
-        @keyup.enter="send"
-      />
-      <button class="send" :disabled="!draft.trim()" @click="send">发送</button>
-    </footer>
+        </div>
+
+        <!-- 输入栏 -->
+        <footer class="composer">
+          <Tooltip content="表情">
+            <template #trigger>
+              <button class="emoji-btn" :class="{ on: showEmoji }" @click="showEmoji = !showEmoji">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8.5 14.5a4.2 4.2 0 0 0 7 0" />
+                  <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none" />
+                  <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none" />
+                </svg>
+              </button>
+            </template>
+          </Tooltip>
+          <input
+            v-model="draft"
+            class="input"
+            type="text"
+            placeholder="说点什么…"
+            maxlength="500"
+            @keyup.enter="send"
+          />
+          <button class="send" :disabled="!draft.trim()" @click="send">发送</button>
+        </footer>
+      </section>
+    </div>
 
     <AudioSettings :open="showAudio" @close="showAudio = false" />
   </div>
@@ -1015,5 +1023,131 @@ function timeLabel(ts: number) {
 }
 .emoji:hover {
   background: rgba(255, 255, 255, 0.08);
+}
+/* ═══════════════════════════════════════
+   房间主体：双栏 / 居中网格
+   ═══════════════════════════════════════
+   人多时左边一列成员（桌面宽屏扫人最方便），右边聊天；
+   人少（≤3）时把成员做成顶部居中头像网格，避免左栏空半屏。
+   两套布局共用同一份 .members / .member DOM，只切容器类名。 */
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.stage-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── 左栏模式 ── */
+.stage--rail .members {
+  flex: 0 0 208px;
+  width: 208px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 10px 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: rgba(255, 255, 255, 0.02);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 0;
+}
+.stage--rail .members::-webkit-scrollbar {
+  width: 0;
+}
+.stage--rail .member {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 12px;
+}
+.stage--rail .member:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+/* 说话时整行淡绿 + 左侧亮条，比只给头像加环更容易一眼扫到 */
+.stage--rail .member.speaking {
+  background: rgba(34, 197, 94, 0.1);
+}
+.stage--rail .member.speaking::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: #22c55e;
+}
+.stage--rail .member .avatar {
+  width: 34px;
+  height: 34px;
+}
+.stage--rail .member .avatar .mic-badge {
+  width: 15px;
+  height: 15px;
+  right: -3px;
+  bottom: -3px;
+}
+.stage--rail .mname {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  text-align: left;
+  font-size: 12.5px;
+  color: #cfd4de;
+}
+/* 行内菜单：从行右侧摊开，别往下铺满整列 */
+.stage--rail .ops {
+  top: calc(100% + 4px);
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+/* ── 居中网格模式（人少） ── */
+.stage--compact {
+  flex-direction: column;
+}
+.stage--compact .members {
+  flex: 0 0 auto;
+  width: 100%;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 32px;
+  padding: 22px 16px 16px;
+  overflow: visible;
+  background: transparent;
+  border-right: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.stage--compact .member {
+  width: 74px;
+}
+.stage--compact .member .avatar {
+  width: 56px;
+  height: 56px;
+}
+.stage--compact .mname {
+  max-width: 74px;
+  font-size: 12px;
+  color: #cfd4de;
+}
+
+/* 双栏时聊天区不用再顶到窗口底，留一点呼吸 */
+.stage--rail .messages {
+  padding: 16px 20px 8px;
+}
+.stage--rail .composer {
+  padding: 10px 20px 14px;
 }
 </style>
