@@ -256,6 +256,8 @@ function timeLabel(ts: number) {
         <div class="sub">{{ members.length }} 人在线</div>
       </div>
 
+      <!-- 右侧操作区整体不参与压缩：标题让位，按钮和滑杆保持原宽 -->
+      <div class="topbar-actions">
       <!-- 音量：左边是输出（你听到的），右边是麦克风（别人听到的） -->
       <div class="vol-strip" :class="{ muted: speakerOutputMuted }">
         <Tooltip :content="outputMuteLabel">
@@ -366,6 +368,7 @@ function timeLabel(ts: number) {
           </button>
         </template>
       </Tooltip>
+      </div>
     </header>
 
     <!-- 成员横条 -->
@@ -561,11 +564,18 @@ function timeLabel(ts: number) {
 }
 
 /* 顶栏音量条：图标 + 细滑杆，够用又不抢地方 */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
 .vol-strip {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex: none;
+  flex: 0 0 auto;
 }
 .vol-strip .vol-ico {
   width: 16px;
@@ -594,7 +604,8 @@ function timeLabel(ts: number) {
 .vol-range {
   -webkit-appearance: none;
   appearance: none;
-  width: 56px;
+  width: 64px;
+  flex: 0 0 64px;
   height: 3px;
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.16);
