@@ -8,6 +8,14 @@
 import { ref, computed, onMounted, nextTick, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useChatRoomStore } from '@/stores/chatRoom';
+import { useMicGain } from '@/composables/useMicGain';
+import {
+  applySpeakerOutputToAll,
+  persistSpeakerOutput,
+  speakerOutputMuted,
+  speakerOutputVolume,
+  writeChatroomAudioSettings,
+} from '@/utils/chatroomAudioOutput';
 import type { RoomMember } from '@/utils/livekitClient';
 import AudioSettings from './components/AudioSettings.vue';
 import Tooltip from '@/components/ui/Tooltip.vue';
@@ -90,6 +98,36 @@ const messages = computed(() => {
 });
 const micOn = computed(() => store.isMicEnabled && !store.isMuted);
 const myIdentity = computed(() => store.myIdentity || '');
+
+/* ── 顶栏两根音量条：输出（你听到的）与麦克风（别人听到的） ── */
+const { adsMicVol } = useMicGain();
+const micVolume = computed({
+  get: () => adsMicVol.value,
+  set: (value: number) => {
+    adsMicVol.value = value;
+  },
+});
+const outputVolume = computed({
+  get: () => speakerOutputVolume.value,
+  set: (value: number) => {
+    speakerOutputVolume.value = value;
+  },
+});
+/** 拖的时候实时生效，松手才落盘（input 每像素都触发，别写成每帧存一次） */
+function onOutputVolumeInput() {
+  // 静音状态下拖音量条，等于「我调了音量，取消静音」
+  if (speakerOutputMuted.value) speakerOutputMuted.value = false;
+  applySpeakerOutputToAll();
+}
+function toggleOutputMute() {
+  speakerOutputMuted.value = !speakerOutputMuted.value;
+  applySpeakerOutputToAll();
+  persistSpeakerOutput();
+}
+function onMicVolumeChange() {
+  writeChatroomAudioSettings({ micVol: micVolume.value });
+}
+const outputMuteLabel = computed(() => (speakerOutputMuted.value ? '已静音' : '输出音量'));
 
 /** 头像为空时用名字首字兜底。 */
 const initial = (name?: string) => (name || '?').trim().slice(0, 1).toUpperCase();
@@ -216,6 +254,52 @@ function timeLabel(ts: number) {
       <div class="titles">
         <div class="name">{{ roomName }}</div>
         <div class="sub">{{ members.length }} 人在线</div>
+      </div>
+
+      <!-- 音量：左边是输出（你听到的），右边是麦克风（别人听到的） -->
+      <div class="vol-strip" :class="{ muted: speakerOutputMuted }">
+        <Tooltip :content="outputMuteLabel">
+          <template #trigger>
+            <button class="vol-btn" :aria-label="outputMuteLabel" @click="toggleOutputMute">
+              <svg class="vol-ico" viewBox="0 0 24 24">
+                <path d="M3 10v4h4l5 4V6L7 10H3z" />
+                <path v-if="speakerOutputMuted" d="M16 9l5 6M21 9l-5 6" />
+                <path v-else d="M15.5 12a4.5 4.5 0 0 0-2-3.74v7.48A4.5 4.5 0 0 0 15.5 12z" />
+              </svg>
+            </button>
+          </template>
+        </Tooltip>
+        <input
+          v-model.number="outputVolume"
+          class="vol-range"
+          type="range"
+          min="0"
+          max="100"
+          step="5"
+          aria-label="输出音量"
+          @input="onOutputVolumeInput"
+          @change="persistSpeakerOutput"
+        />
+      </div>
+      <div class="vol-strip mic">
+        <Tooltip content="麦克风音量">
+          <template #trigger>
+            <svg class="vol-ico" viewBox="0 0 24 24">
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+            </svg>
+          </template>
+        </Tooltip>
+        <input
+          v-model.number="micVolume"
+          class="vol-range"
+          type="range"
+          min="0"
+          max="200"
+          step="5"
+          aria-label="麦克风音量"
+          @change="onMicVolumeChange"
+        />
       </div>
       <!-- 个人中心：点头像进去改资料 -->
       <Tooltip content="个人中心">
@@ -474,6 +558,65 @@ function timeLabel(ts: number) {
   font-size: 11.5px;
   color: #8a8a98;
   margin-top: 2px;
+}
+
+/* 顶栏音量条：图标 + 细滑杆，够用又不抢地方 */
+.vol-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.vol-strip .vol-ico {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: #8f96a4;
+}
+.vol-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.vol-btn:hover .vol-ico {
+  color: #dfe3ea;
+}
+.vol-strip.muted .vol-ico {
+  color: #e2645f;
+}
+.vol-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 56px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+  outline: none;
+  cursor: pointer;
+}
+.vol-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d7dbe4;
+  cursor: pointer;
+}
+.vol-strip.mic .vol-range::-webkit-slider-thumb {
+  background: #22c55e;
+}
+/* 窄窗口先把音量条收起来，别把歌名/按钮挤没了；设置面板里还有 */
+@media (max-width: 760px) {
+  .vol-strip {
+    display: none;
+  }
 }
 .mic-btn {
   width: 38px;

@@ -13,7 +13,14 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useMicGain } from '@/composables/useMicGain';
 import Tooltip from '@/components/ui/Tooltip.vue';
-import { CHATROOM_AUDIO_SETTINGS_KEY, applySpeakerOutput } from '@/utils/chatroomAudioOutput';
+import {
+  applySpeakerOutputToAll,
+  persistSpeakerOutput,
+  readChatroomAudioSettings,
+  speakerOutputId as speakerId,
+  speakerOutputMuted as speakerMuted,
+  speakerOutputVolume as speakerVol,
+} from '@/utils/chatroomAudioOutput';
 import { logger } from '@/utils/logger';
 
 const props = defineProps<{ open: boolean }>();
@@ -23,22 +30,15 @@ const { adsMicId, adsMicVol, adsMuted, adsMicOn, adsChangeMic } = useMicGain();
 
 const mics = ref<any[]>([]);
 const speakers = ref<any[]>([]);
-const speakerId = ref('');
-const speakerVol = ref(85);
-const speakerMuted = ref(false);
-
-const ADS_KEY = CHATROOM_AUDIO_SETTINGS_KEY;
 
 /**
  * 把当前音量/静音/输出设备套到房间里现有的音频元素上。
- * 先落盘再套：新轨道 attach 时由 livekitClient 自己按 localStorage 套一遍，
- * 两边读的是同一份设置，避免「设置里静音了、新进来的人还有声音」。
+ * 先落盘再套：新轨道 attach 时由 livekitClient 按同一份设置套一遍，
+ * 避免「设置里静音了、新进来的人还有声音」。房间顶栏那两根音量条读的也是这份状态。
  */
 function applySpeakerVolume() {
-  save();
-  document
-    .querySelectorAll('audio.lk-voice-audio')
-    .forEach((el) => applySpeakerOutput(el as HTMLAudioElement));
+  persistSpeakerOutput();
+  applySpeakerOutputToAll();
 }
 
 function changeSpeaker(_id: string) {
@@ -46,32 +46,15 @@ function changeSpeaker(_id: string) {
 }
 
 function save() {
-  try {
-    localStorage.setItem(
-      ADS_KEY,
-      JSON.stringify({
-        micId: adsMicId.value,
-        speakerId: speakerId.value,
-        micVol: adsMicVol.value,
-        speakerVol: speakerVol.value,
-        speakerMuted: speakerMuted.value,
-      }),
-    );
-  } catch (e) {
-    logger.debug('AudioSettings', '保存音频设备设置失败', e);
-  }
+  persistSpeakerOutput();
 }
 
 function restore() {
+  // 扬声器那几项由 shared 状态在模块加载时读好了，这里只补麦克风设备
   try {
-    const raw = localStorage.getItem(ADS_KEY);
-    if (!raw) return;
-    const o = JSON.parse(raw);
-    if (o?.micId) adsMicId.value = o.micId;
-    if (o?.speakerId) speakerId.value = o.speakerId;
-    if (typeof o?.micVol === 'number') adsMicVol.value = o.micVol;
-    if (typeof o?.speakerVol === 'number') speakerVol.value = o.speakerVol;
-    if (typeof o?.speakerMuted === 'boolean') speakerMuted.value = o.speakerMuted;
+    const o = readChatroomAudioSettings();
+    if (o.micId) adsMicId.value = o.micId;
+    if (typeof o.micVol === 'number') adsMicVol.value = o.micVol;
     setTimeout(() => applySpeakerVolume(), 0);
   } catch (e) {
     logger.debug('AudioSettings', '恢复音频设备设置失败', e);
