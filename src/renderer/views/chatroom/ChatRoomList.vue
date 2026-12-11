@@ -708,7 +708,9 @@ async function onEditCoverSelected(e: Event) {
               <span v-if="isCurrentRoom(room.id)" class="rc-badge on">当前</span>
               <span v-else-if="isLastRoom(room.id)" class="rc-badge off">上次</span>
               <Tooltip v-if="room.hasPassword" content="有密码">
-                <span class="rc-lock">🔒</span>
+                <template #trigger>
+                  <span class="rc-lock">🔒</span>
+                </template>
               </Tooltip>
             </div>
 
@@ -728,18 +730,22 @@ async function onEditCoverSelected(e: Event) {
               </button>
               <template v-if="room.isOwner || room.isSuperAdmin">
                 <Tooltip content="编辑">
-                  <button class="rc-icon" @click="openEditDialog(room)">
-                    <svg viewBox="0 0 24 24">
-                      <path d="M4 20h4L19 9l-4-4L4 16v4z" />
-                    </svg>
-                  </button>
+                  <template #trigger>
+                    <button class="rc-icon" @click="openEditDialog(room)">
+                      <svg viewBox="0 0 24 24">
+                        <path d="M4 20h4L19 9l-4-4L4 16v4z" />
+                      </svg>
+                    </button>
+                  </template>
                 </Tooltip>
                 <Tooltip content="删除">
-                  <button class="rc-icon danger" @click="handleDeleteRoom(room.id, room.name)">
-                    <svg viewBox="0 0 24 24">
-                      <path d="M4 7h16M9 7V5h6v2M7 7v12h10V7" />
-                    </svg>
-                  </button>
+                  <template #trigger>
+                    <button class="rc-icon danger" @click="handleDeleteRoom(room.id, room.name)">
+                      <svg viewBox="0 0 24 24">
+                        <path d="M4 7h16M9 7V5h6v2M7 7v12h10V7" />
+                      </svg>
+                    </button>
+                  </template>
                 </Tooltip>
               </template>
             </div>

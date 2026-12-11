@@ -200,7 +200,9 @@ onUnmounted(() => {
           <div class="label">麦克风</div>
           <div class="row-inline">
             <Tooltip :content="micLabel" overflow-only>
-              <span class="cur">{{ micLabel }}</span>
+              <template #trigger>
+                <span class="cur">{{ micLabel }}</span>
+              </template>
             </Tooltip>
             <span class="state" :class="{ on: adsMicOn && !adsMuted }">
               {{ adsMicOn && !adsMuted ? '开麦中' : '已闭麦' }}
@@ -230,7 +232,9 @@ onUnmounted(() => {
           <div class="label">扬声器</div>
           <div class="row-inline">
             <Tooltip :content="speakerLabel" overflow-only>
-              <span class="cur">{{ speakerLabel }}</span>
+              <template #trigger>
+                <span class="cur">{{ speakerLabel }}</span>
+              </template>
             </Tooltip>
             <button class="mini" @click="toggleSpeakerMute">
               {{ speakerMuted ? '取消静音' : '静音' }}

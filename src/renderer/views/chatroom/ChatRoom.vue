@@ -207,9 +207,11 @@ function timeLabel(ts: number) {
     <!-- 顶部 -->
     <header class="topbar">
       <Tooltip content="返回">
-        <button class="icon-btn" @click="leave">
-          <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg>
-        </button>
+        <template #trigger>
+          <button class="icon-btn" @click="leave">
+            <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg>
+          </button>
+        </template>
       </Tooltip>
       <div class="titles">
         <div class="name">{{ roomName }}</div>
@@ -217,62 +219,68 @@ function timeLabel(ts: number) {
       </div>
       <!-- 个人中心：点头像进去改资料 -->
       <Tooltip content="个人中心">
-        <button class="my-avatar" @click="goProfile">
-          <img v-if="myAvatar" :src="myAvatar" alt="" />
-          <span v-else class="initial" :style="{ background: avatarColor(store.myName) }">
-            {{ initial(store.myName) }}
-          </span>
-        </button>
+        <template #trigger>
+          <button class="my-avatar" @click="goProfile">
+            <img v-if="myAvatar" :src="myAvatar" alt="" />
+            <span v-else class="initial" :style="{ background: avatarColor(store.myName) }">
+              {{ initial(store.myName) }}
+            </span>
+          </button>
+        </template>
       </Tooltip>
 
       <Tooltip content="音频设置">
-        <button class="icon-btn" @click="showAudio = true">
-          <!-- 均衡器：三条竖杆，比波形更像「设置」 -->
-          <svg viewBox="0 0 24 24">
-            <path d="M6 20V10M12 20V4M18 20V14" />
-            <circle cx="6" cy="8" r="1.6" />
-            <circle cx="12" cy="16" r="1.6" />
-            <circle cx="18" cy="12" r="1.6" />
-          </svg>
-        </button>
+        <template #trigger>
+          <button class="icon-btn" @click="showAudio = true">
+            <!-- 均衡器：三条竖杆，比波形更像「设置」 -->
+            <svg viewBox="0 0 24 24">
+              <path d="M6 20V10M12 20V4M18 20V14" />
+              <circle cx="6" cy="8" r="1.6" />
+              <circle cx="12" cy="16" r="1.6" />
+              <circle cx="18" cy="12" r="1.6" />
+            </svg>
+          </button>
+        </template>
       </Tooltip>
       <Tooltip :content="micOn ? '关闭麦克风' : '打开麦克风'">
-        <button
-          class="mic-btn"
-          :class="{ on: micOn }"
-          :disabled="micBusy || !store.isConnected"
-          @click="toggleMic"
-        >
-          <svg v-if="micOn" viewBox="0 0 24 24">
-            <!-- 胶囊实心，比空心轮廓清楚得多 -->
-            <path
-              d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"
-              fill="currentColor"
-              stroke="none"
-            />
-            <path
-              d="M19 12a7 7 0 0 1-14 0M12 19v3"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            />
-          </svg>
-          <svg v-else viewBox="0 0 24 24">
-            <path
-              d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"
-              fill="currentColor"
-              stroke="none"
-            />
-            <path
-              d="M19 12a7 7 0 0 1-14 0M12 19v3"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            />
-            <!-- 斜杠压在最上层，表示静音 -->
-            <path d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="2.4" />
-          </svg>
-        </button>
+        <template #trigger>
+          <button
+            class="mic-btn"
+            :class="{ on: micOn }"
+            :disabled="micBusy || !store.isConnected"
+            @click="toggleMic"
+          >
+            <svg v-if="micOn" viewBox="0 0 24 24">
+              <!-- 胶囊实心，比空心轮廓清楚得多 -->
+              <path
+                d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"
+                fill="currentColor"
+                stroke="none"
+              />
+              <path
+                d="M19 12a7 7 0 0 1-14 0M12 19v3"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+            </svg>
+            <svg v-else viewBox="0 0 24 24">
+              <path
+                d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"
+                fill="currentColor"
+                stroke="none"
+              />
+              <path
+                d="M19 12a7 7 0 0 1-14 0M12 19v3"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+              <!-- 斜杠压在最上层，表示静音 -->
+              <path d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="2.4" />
+            </svg>
+          </button>
+        </template>
       </Tooltip>
     </header>
 
@@ -371,14 +379,16 @@ function timeLabel(ts: number) {
     <!-- 输入栏 -->
     <footer class="composer">
       <Tooltip content="表情">
-        <button class="emoji-btn" :class="{ on: showEmoji }" @click="showEmoji = !showEmoji">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M8.5 14.5a4.2 4.2 0 0 0 7 0" />
-            <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none" />
-            <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none" />
-          </svg>
-        </button>
+        <template #trigger>
+          <button class="emoji-btn" :class="{ on: showEmoji }" @click="showEmoji = !showEmoji">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M8.5 14.5a4.2 4.2 0 0 0 7 0" />
+              <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none" />
+              <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
+        </template>
       </Tooltip>
       <input
         v-model="draft"
