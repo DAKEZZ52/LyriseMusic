@@ -271,11 +271,13 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+/* 颜色一律走 style.css 的令牌：这里以前写死 #fff / #1d1d1f，
+   深色模式下就成了「白底 + 浅字」，标题和选项全都看不清。 */
 .mask {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--surface-overlay-bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -283,7 +285,9 @@ onUnmounted(() => {
 .panel {
   width: 360px;
   max-height: 76vh;
-  background: #fff;
+  background: var(--surface-dialog-base);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
   border-radius: 14px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.24);
   display: flex;
@@ -296,15 +300,19 @@ onUnmounted(() => {
   padding: 14px 16px 10px;
   font-size: 14.5px;
   font-weight: 600;
+  color: var(--text-main);
 }
 .head .x {
   margin-left: auto;
   border: 0;
   background: transparent;
   font-size: 18px;
-  color: #999;
+  color: var(--text-secondary);
   cursor: pointer;
   line-height: 1;
+}
+.head .x:hover {
+  color: var(--text-main);
 }
 .body {
   padding: 4px 16px 16px;
@@ -312,7 +320,7 @@ onUnmounted(() => {
 }
 .label {
   font-size: 12px;
-  color: #8a8a98;
+  color: var(--text-secondary);
   margin: 8px 0 6px;
 }
 .row-inline {
@@ -324,43 +332,49 @@ onUnmounted(() => {
 .cur {
   flex: 1;
   font-size: 13px;
-  color: #1d1d1f;
+  color: var(--text-main);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .state {
   font-size: 11px;
-  color: #999;
-  background: #f0f0f2;
+  color: var(--text-secondary);
+  background: var(--control-muted-bg);
   padding: 2px 8px;
   border-radius: 8px;
 }
 .state.on {
-  color: #15803d;
-  background: #dcfce7;
+  color: #22c55e;
+  background: color-mix(in srgb, #22c55e 16%, transparent);
 }
 .mini {
-  border: 1px solid #e4e4e9;
-  background: #fff;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
   border-radius: 8px;
   padding: 3px 10px;
   font-size: 11.5px;
-  color: #555;
+  color: var(--text-main);
   cursor: pointer;
 }
 .mini:hover {
-  background: #f7f7f9;
+  background: var(--control-hover-bg);
 }
 .sel {
   width: 100%;
   height: 32px;
   border-radius: 9px;
-  border: 1px solid #e4e4e9;
-  background: #f7f7f9;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  color: var(--text-main);
   font-size: 12.5px;
   padding: 0 8px;
   outline: none;
+}
+/* 原生下拉在深色模式下默认还是白底黑字，展开时刺眼，跟一下主题 */
+.sel option {
+  background: var(--surface-dialog-base);
+  color: var(--text-main);
 }
 .vol-row {
   display: flex;
@@ -370,28 +384,29 @@ onUnmounted(() => {
 }
 .vol-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-secondary);
   flex: none;
 }
 .rng {
   flex: 1;
-  accent-color: #1d1d1f;
+  accent-color: var(--color-primary);
 }
 .vol-val {
   font-size: 11.5px;
-  color: #8a8a98;
+  color: var(--text-secondary);
   min-width: 34px;
   text-align: right;
 }
 .sep {
   height: 1px;
-  background: #ececee;
+  background: var(--border-subtle);
   margin: 14px 0 4px;
 }
 .tips {
   margin-top: 14px;
   font-size: 11px;
   line-height: 1.5;
-  color: #a0a0ac;
+  color: var(--text-secondary);
+  opacity: 0.72;
 }
 </style>
