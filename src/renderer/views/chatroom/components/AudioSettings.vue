@@ -13,6 +13,7 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useMicGain } from '@/composables/useMicGain';
 import Tooltip from '@/components/ui/Tooltip.vue';
+import { CHATROOM_AUDIO_SETTINGS_KEY, applySpeakerOutput } from '@/utils/chatroomAudioOutput';
 import { logger } from '@/utils/logger';
 
 const props = defineProps<{ open: boolean }>();
@@ -26,20 +27,22 @@ const speakerId = ref('');
 const speakerVol = ref(85);
 const speakerMuted = ref(false);
 
-const ADS_KEY = 'chatroom_ads_devices';
+const ADS_KEY = CHATROOM_AUDIO_SETTINGS_KEY;
 
-/** 输出设备只作用于 <audio class="lk-voice-audio">，不影响别人听到的声音。 */
+/**
+ * 把当前音量/静音/输出设备套到房间里现有的音频元素上。
+ * 先落盘再套：新轨道 attach 时由 livekitClient 自己按 localStorage 套一遍，
+ * 两边读的是同一份设置，避免「设置里静音了、新进来的人还有声音」。
+ */
 function applySpeakerVolume() {
-  const v = speakerMuted.value ? 0 : speakerVol.value / 100;
-  document.querySelectorAll('audio.lk-voice-audio').forEach((el: any) => {
-    el.volume = v;
-  });
+  save();
+  document
+    .querySelectorAll('audio.lk-voice-audio')
+    .forEach((el) => applySpeakerOutput(el as HTMLAudioElement));
 }
 
-function changeSpeaker(id: string) {
-  document.querySelectorAll('audio.lk-voice-audio').forEach((el: any) => {
-    if (el.setSinkId) void el.setSinkId(id).catch(() => {});
-  });
+function changeSpeaker(_id: string) {
+  applySpeakerVolume();
 }
 
 function save() {

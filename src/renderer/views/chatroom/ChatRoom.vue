@@ -5,7 +5,7 @@
  * 精简版：进房即加入语音，自己开关麦，文字消息自由发。
  * 没有麦位/座位概念——之前那套（申请上麦、麦位框、声波皮肤）都去掉了。
  */
-import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
+import { ref, computed, onMounted, nextTick, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useChatRoomStore } from '@/stores/chatRoom';
 import type { RoomMember } from '@/utils/livekitClient';
@@ -123,18 +123,16 @@ onMounted(async () => {
   scrollToBottom(true);
 });
 
-onUnmounted(() => {
-  // 只有真的导航离开房间页才退房。
-  //
-  // 之前是无条件 leaveRoom()，组件一旦被重建（HMR、keep-alive 切换、
-  // 父级重渲染）就会退一次房，重新挂载后又要重进，服务端于是
-  // 广播一对「离开了房间 / 加入了房间」——聊天区就是这么被刷屏的。
-  // 现在用当前路由判断：还停在 chatroom 就说明只是重建，不动连接。
-  const name = router.currentRoute.value.name;
-  if (name !== 'chatroom') {
-    void store.leaveRoom();
-  }
-});
+// 离开房间页不退房。
+//
+// 小房间是常驻的：收起后靠 ChatRoomFloating 的悬浮卡片跟到别的页面，
+// 卡片上能开麦、能回房。真退房只有三条路——「返回」按钮、悬浮卡片的退出、
+// 登出（store.logout 里会先 leaveRoom）。
+//
+// 以前在 onUnmounted 里按路由名退房，于是点自己的头像进个人中心
+// （chatroom-profile）、切回房间列表（chatroom-list）、甚至组件被 HMR
+// 或父级重渲染重建一次，都会退房，回来还得重新进，服务端还刷一对
+// 「离开了房间 / 加入了房间」。
 
 watch(
   () => messages.value.length,
@@ -192,12 +190,8 @@ async function kick(m: RoomMember) {
 
 async function mute(m: RoomMember) {
   menuFor.value = '';
+  // 禁言走服务端 /ban（撤 canPublish），线上没有独立的 /mute 路由
   await store.muteParticipant(m.identity, !m.isMuted);
-}
-
-async function ban(m: RoomMember) {
-  menuFor.value = '';
-  await store.banParticipant(m.identity, true);
 }
 
 function timeLabel(ts: number) {
@@ -325,8 +319,7 @@ function timeLabel(ts: number) {
 
         <div v-if="menuFor === m.identity" class="ops" @click.stop>
           <button @click="mute(m)">{{ m.isMuted ? '解除禁言' : '禁言' }}</button>
-          <button @click="kick(m)">移出</button>
-          <button class="danger" @click="ban(m)">封禁</button>
+          <button class="danger" @click="kick(m)">移出</button>
         </div>
       </div>
     </div>

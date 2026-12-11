@@ -577,13 +577,9 @@ export const useChatRoomStore = defineStore('chatRoom', () => {
 
   async function muteParticipant(targetIdentity: string, muted: boolean) {
     if (!canManage.value) return;
-    try {
-      await roomApi.muteParticipant(currentRoomId.value, targetIdentity, muted);
-      const m = members.value.find((x) => x.identity === targetIdentity);
-      if (m) m.isMuted = muted;
-    } catch (e) {
-      console.error('[ChatRoom] 禁麦失败:', e);
-    }
+    // 禁言 = 服务端的 /ban：撤掉该成员的 canPublish，他说不了话也发不了数据。
+    // 线上没有独立的 /mute 路由，之前所有「禁言」点击都是 404，功能等于没做。
+    await banParticipant(targetIdentity, muted);
   }
 
   async function banParticipant(targetIdentity: string, banned: boolean) {
@@ -593,6 +589,12 @@ export const useChatRoomStore = defineStore('chatRoom', () => {
       if (banned && !bannedUsers.value.includes(targetIdentity))
         bannedUsers.value.push(targetIdentity);
       else if (!banned) bannedUsers.value = bannedUsers.value.filter((x) => x !== targetIdentity);
+      // 立刻把头像上的麦克风徽标刷成闭麦，不等 LiveKit 的权限变更事件
+      const m = members.value.find((x) => x.identity === targetIdentity);
+      if (m) {
+        m.isMuted = banned;
+        if (banned) m.isSpeaking = false;
+      }
     } catch (e) {
       console.error('[ChatRoom] 禁言失败:', e);
     }

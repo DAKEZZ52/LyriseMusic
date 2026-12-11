@@ -6,6 +6,7 @@
  */
 import { Room, RoomEvent, type RemoteParticipant, type Participant } from 'livekit-client';
 import { DAKE_LIVEKIT_URL } from '../../shared/endpoints';
+import { applySpeakerOutput } from './chatroomAudioOutput';
 import { logger } from '@/utils/logger';
 
 // LiveKit WebSocket 地址（由后端 /api/rooms/:id/join 返回的 token 配合使用）
@@ -493,6 +494,9 @@ export class LiveKitClient {
           el.style.display = 'none';
           el.className = 'lk-voice-audio'; // 标记为小房间音频，与播放器区分
           document.body.appendChild(el);
+          // 音频设置面板只管得到「当时已经存在」的 audio 元素，
+          // 后进来 / 重连重建的轨道要在这里自己套一遍音量与输出设备
+          applySpeakerOutput(el as HTMLAudioElement);
         } catch (e) {
           console.warn('[LiveKit] 音频 attach 失败:', e);
         }

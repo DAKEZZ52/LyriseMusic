@@ -164,9 +164,8 @@ export const roomApi = {
   kickParticipant: (roomId: string, targetIdentity: string) =>
     request(`/api/rooms/${roomId}/kick`, { method: 'POST', body: { targetIdentity } }),
 
-  muteParticipant: (roomId: string, targetIdentity: string, muted: boolean) =>
-    request(`/api/rooms/${roomId}/mute`, { method: 'POST', body: { targetIdentity, muted } }),
-
+  // 禁言/解除禁言：服务端只有 /ban 这一条（撤 LiveKit 的 canPublish 权限）。
+  // 以前客户端打的是 /api/rooms/:id/mute，线上根本没有这个路由，点了就 404。
   banParticipant: (roomId: string, targetIdentity: string, banned: boolean) =>
     request(`/api/rooms/${roomId}/ban`, { method: 'POST', body: { targetIdentity, banned } }),
 
