@@ -1,4 +1,4 @@
-import type { ShortcutRegistrationRequest, ShortcutRegistrationResult } from '../shared/shortcuts';
+﻿import type { ShortcutRegistrationRequest, ShortcutRegistrationResult } from '../shared/shortcuts';
 import type {
   KaraokeLine,
   KaraokePitchFrame,
@@ -227,11 +227,6 @@ export interface IElectronAPI {
   };
   karaoke: {
     prepare: (input: KaraokePrepareInput) => Promise<KaraokePrepareResult>;
-    prepareOfficial: (payload: {
-      song: { id: string; title: string; artist: string };
-      urls: string[];
-      lines: KaraokeLine[];
-    }) => Promise<KaraokePrepareResult>;
     score: (payload: {
       ref: KaraokePitchFrame[];
       take: KaraokePitchFrame[];
