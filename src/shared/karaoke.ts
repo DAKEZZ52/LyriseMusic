@@ -1,4 +1,4 @@
-/**
+﻿/**
  * LyriseMusic - K歌模块共享类型
  * 文件：karaoke.ts
  * 描述：IPC 通道常量与主进程/渲染层共用的数据结构。
@@ -47,6 +47,8 @@ export interface KaraokeResult extends KaraokeResultMeta {
   durationSec: number;
   /** take 相对伴奏起点的全局偏移（秒，正=人声晚） */
   offsetSec: number;
+  /** 是否真的评了分（无逐行歌词 / 无参考音高时为 false，UI 显示「不评分」） */
+  scored: boolean;
   totalScore: number;
   pitchScore: number;
   /** 没有逐行歌词时为 null，不编造节奏分 */
@@ -62,6 +64,7 @@ export interface KaraokeWorkSummary {
   title: string;
   artist: string;
   createdAt: number;
+  scored: boolean;
   totalScore: number;
   durationSec: number;
   hasMix: boolean;
@@ -104,6 +107,7 @@ export const KARAOKE_IPC_CHANNELS = {
   renderShifted: 'karaoke:renderShifted',
   exportWork: 'karaoke:exportWork',
   readAudio: 'karaoke:readAudio',
+  readLocalAudio: 'karaoke:readLocalAudio',
   extractPitch: 'karaoke:extractPitch',
   readWork: 'karaoke:readWork',
 } as const;

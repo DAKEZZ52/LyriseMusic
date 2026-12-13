@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { estimateOffsetSec, scoreTake } from '../src/main/karaoke/scoring.ts';
 import type { KaraokeLine, KaraokePitchFrame } from '../src/shared/karaoke.ts';
@@ -61,5 +61,19 @@ test('没有逐行歌词时不编造节奏分', () => {
     meta,
   });
   assert.equal(r.rhythmScore, null);
-  assert.equal(r.totalScore, 100);
+  // 无逐行歌词不打分（spec §10）
+  assert.equal(r.scored, false);
+  assert.equal(r.totalScore, 0);
+});
+
+test('没有参考音高时不打分', () => {
+  const r = scoreTake({
+    ref: [],
+    take: [],
+    lines: [line(0, 0, 2)],
+    durationSec: 2,
+    meta,
+  });
+  assert.equal(r.scored, false);
+  assert.equal(r.totalScore, 0);
 });

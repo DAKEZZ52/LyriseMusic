@@ -147,11 +147,14 @@ async function removeWork() {
     </header>
 
     <section class="summary">
-      <div class="total">{{ result.totalScore }}</div>
+      <div class="total">{{ result.scored ? result.totalScore : '—' }}</div>
       <div class="sub">
-        <span>音准 {{ result.pitchScore }}</span>
-        <span v-if="result.rhythmScore !== null">节奏 {{ result.rhythmScore }}</span>
-        <span v-else class="muted">无逐行歌词，未评节奏</span>
+        <template v-if="result.scored">
+          <span>音准 {{ result.pitchScore }}</span>
+          <span v-if="result.rhythmScore !== null">节奏 {{ result.rhythmScore }}</span>
+          <span v-else class="muted">无逐行歌词，未评节奏</span>
+        </template>
+        <span v-else class="muted">不评分：这首歌缺少逐行歌词或原唱，只保留录音</span>
         <span v-if="result.speakerRecording" class="muted">外放录制，分数仅供参考</span>
       </div>
     </section>

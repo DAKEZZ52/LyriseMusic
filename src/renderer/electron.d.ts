@@ -1,4 +1,4 @@
-import type { ShortcutRegistrationRequest, ShortcutRegistrationResult } from '../shared/shortcuts';
+﻿import type { ShortcutRegistrationRequest, ShortcutRegistrationResult } from '../shared/shortcuts';
 import type {
   KaraokeLine,
   KaraokePitchFrame,
@@ -252,6 +252,7 @@ export interface IElectronAPI {
     renderShifted: (songKey: string, semitones: number) => Promise<{ path: string }>;
     exportWork: (workId: string, dir?: string) => Promise<{ path: string }>;
     readAudio: (path: string) => Promise<Uint8Array>;
+    readLocalAudio: (path: string) => Promise<Uint8Array>;
     extractPitch: (take: KaraokeTake) => Promise<KaraokePitchFrame[]>;
     onPrepareProgress: (func: (progress: { stage: string; percent: number }) => void) => () => void;
   };  localMusic: {

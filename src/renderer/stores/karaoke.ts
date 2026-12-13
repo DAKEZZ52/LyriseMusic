@@ -131,7 +131,12 @@ export const useKaraokeStore = defineStore('karaoke', {
 
       try {
         if (!song.audioUrl) throw new Error('这首歌没有可用的音频地址');
-        const buffer = await fetchSongBuffer(song.audioUrl);
+        // http(s)/blob 直接下载；本地音乐的 audioUrl 是裸文件路径，走主进程读字节
+        const buffer = /^(https?:|blob:)/.test(song.audioUrl)
+          ? await fetchSongBuffer(song.audioUrl)
+          : await window.electron.karaoke
+              .readLocalAudio(song.audioUrl)
+              .then((bytes) => bytes.slice().buffer as ArrayBuffer);
         const decoded = await decodeResample(buffer);
 
         let lines: KaraokeLine[] = [];

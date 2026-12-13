@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 /**
  * K歌 · 演唱页
  * 倒计时 → 放伴奏 + 开录 → 逐行歌词高亮 → 结束即打分。
@@ -56,6 +56,10 @@ function tick() {
 async function beginSinging() {
   try {
     await store.startTake();
+    if (disposed) {
+      void window.electron.karaoke.takeStop().catch(() => {});
+      return;
+    }
     recording.value = true;
   } catch (error) {
     micError.value = error instanceof Error ? error.message : '无法开始录音';
@@ -101,10 +105,9 @@ onUnmounted(() => {
   if (countdownTimer) window.clearInterval(countdownTimer);
   karaokePlayer.onEnded(null);
   karaokePlayer.dispose();
-  // 录制中离开页面：停掉采集并丢弃这次录音，不产生半成品作品
-  if (recording.value) {
-    void window.electron.karaoke.takeStop().catch(() => {});
-  }
+  // 无条件停采集：倒计时刚结束、startTake 还在 await 时离开页面也要停，
+  // 否则麦克风会一直开着，下次进来报「上一次录音还没结束」
+  void window.electron.karaoke.takeStop().catch(() => {});
 });
 
 async function finish(auto = false) {
@@ -127,7 +130,15 @@ async function finish(auto = false) {
       await router.replace({ name: 'karaoke' });
       return;
     }
-    const workId = await store.saveWork();
+    let workId: string | null = null;
+    try {
+      workId = await store.saveWork();
+    } catch (error) {
+      // 保存失败不能连分数一起丢：照样进结果页，用户还能重试导出
+      toast.warning(
+        error instanceof Error ? error.message : '作品保存失败，分数还在，可稍后重试导出',
+      );
+    }
     await router.replace({ name: 'karaoke-result', query: workId ? { work: workId } : {} });
   } catch (error) {
     toast.warning(error instanceof Error ? error.message : '结束演唱失败');
@@ -139,6 +150,11 @@ async function finish(auto = false) {
 
 function onVolumeInput() {
   karaokePlayer.setVolume(volume.value);
+}
+
+async function retryMic() {
+  micError.value = '';
+  await beginSinging();
 }
 
 async function changeKey(next: number) {
@@ -207,6 +223,7 @@ function timeLabel(sec: number) {
       <div v-if="micError" class="mic-error">
         {{ micError }}
         <span>检查系统麦克风权限，或到音频设置里换一个输入设备。</span>
+        <button class="retry" @click="retryMic">重试</button>
       </div>
 
       <label class="speaker-mode">
@@ -345,6 +362,17 @@ function timeLabel(sec: number) {
   font-size: 11.5px;
   color: #9aa2b1;
 }
+.retry {
+  margin-top: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e6e8ee;
+  border-radius: 8px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .speaker-mode {
   position: absolute;
   bottom: 4px;

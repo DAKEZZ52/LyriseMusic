@@ -60,6 +60,7 @@ export function listWorks(): KaraokeWorkSummary[] {
         title: result.title,
         artist: result.artist,
         createdAt: result.createdAt,
+        scored: result.scored !== false,
         totalScore: result.totalScore,
         durationSec: result.durationSec,
         hasMix: fs.existsSync(path.join(dir, 'mixed.wav')),

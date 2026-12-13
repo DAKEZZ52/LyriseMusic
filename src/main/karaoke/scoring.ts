@@ -1,4 +1,4 @@
-/**
+﻿/**
  * LyriseMusic - K歌打分
  * 文件：scoring.ts
  * 描述：全局偏移估计 + 逐句音准/节奏打分，纯函数，不碰文件与 electron。
@@ -241,12 +241,15 @@ export function scoreTake(input: ScoreInput): KaraokeResult {
     }
     pitchScore = counted > 0 && hasPitch ? Math.round(sum / counted) : 0;
   }
-  const totalScore = pitchScore;
+  // 没有逐行歌词或没有参考音高（纯音乐）：明确标记为「没评分」，UI 据此显示不评分
+  const scored = lines.length > 0 && hasPitch && pitchScore > 0;
+  const totalScore = scored ? pitchScore : 0;
 
   return {
     ...meta,
     durationSec: Number(durationSec.toFixed(2)),
     offsetSec,
+    scored,
     totalScore,
     pitchScore,
     rhythmScore: rhythmScores.length

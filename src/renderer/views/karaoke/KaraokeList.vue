@@ -115,7 +115,9 @@ function scoreClass(score: number) {
         还没有作品。放一首歌，点「唱当前播放」开始。
       </div>
       <button v-for="w in works" :key="w.id" class="work-card" @click="openWork(w.id)">
-        <span class="score" :class="scoreClass(w.totalScore)">{{ w.totalScore }}</span>
+        <span class="score" :class="w.scored ? scoreClass(w.totalScore) : ''">
+          {{ w.scored ? w.totalScore : '—' }}
+        </span>
         <span class="meta">
           <strong>{{ w.title }}</strong>
           <em>{{ w.artist || '未知歌手' }}</em>

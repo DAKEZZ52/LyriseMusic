@@ -13,7 +13,8 @@ import { assertFeatureEnabled } from '../remoteFlags';
 import { requireAudioCapture } from '../audioCapture';
 import { encodeWav } from '../separator/wav';
 import { pitchShift } from '../separator/pitchShift';
-import { prepareKaraoke, getCacheDir } from './stems';
+import { prepareKaraoke, getCacheDir, getKaraokeRoot } from './stems';
+import { ensureInside } from './paths';
 import { scoreTake } from './scoring';
 import { extractPitch } from './pitch';
 import { decodeWav } from './wavRead';
@@ -30,7 +31,8 @@ import {
   type KaraokeWorkSummary,
 } from '../../shared/karaoke';
 
-const CAPTURE_LIMIT_MS = 480_000;
+// 原生采集环缓冲上限 300s（见 native/lyrise-audio-capture/src/lib.rs），超过会覆盖开头
+const CAPTURE_LIMIT_MS = 300_000;
 
 const takeBufferToFloat32 = (data: Buffer): Float32Array => {
   const usable = data.length - (data.length % 4);
@@ -164,27 +166,36 @@ export const registerKaraokeHandlers = (context: IpcContext): void => {
   ipcRegistry.registerHandler(
     KARAOKE_IPC_CHANNELS.readAudio,
     async (_event, payload: { path: string }): Promise<Uint8Array> => {
-      const target = String(payload?.path || '');
-      if (!target || target.includes('..')) throw new Error('音频路径非法');
+      // 只允许读 K歌 自己的缓存/作品，渲染层传什么都不能越界
+      const target = ensureInside(getKaraokeRoot(), String(payload?.path || ''));
       return new Uint8Array(fs.readFileSync(target));
     },
   );
 
-  /** 导出：默认弹目录选择框，确认后复制混音结果 */
+  /** 读用户自己选的本地音频（唱本地音乐用）；只放行常见音频扩展名 */
+  ipcRegistry.registerHandler(
+    KARAOKE_IPC_CHANNELS.readLocalAudio,
+    async (_event, payload: { path: string }): Promise<Uint8Array> => {
+      const target = path.resolve(String(payload?.path || ''));
+      if (!/\.(mp3|flac|m4a|aac|wav|ogg|opus|wma)$/i.test(target)) {
+        throw new Error('只支持常见音频文件');
+      }
+      if (!fs.existsSync(target)) throw new Error('文件不存在');
+      return new Uint8Array(fs.readFileSync(target));
+    },
+  );
+
+  /** 导出：目录只认系统选择框的结果，不接受渲染层传任意路径 */
   ipcRegistry.registerHandler(
     KARAOKE_IPC_CHANNELS.exportWork,
-    async (_event, payload: { workId: string; dir?: string }) => {
-      let dir = payload?.dir;
-      if (!dir) {
-        const window = context.getMainWindow();
-        const picked = await dialog.showOpenDialog(window as Electron.BrowserWindow, {
-          title: '选择导出目录',
-          properties: ['openDirectory', 'createDirectory'],
-        });
-        if (picked.canceled || !picked.filePaths.length) return { path: '' };
-        dir = picked.filePaths[0];
-      }
-      const result = exportWork(payload.workId, dir);
+    async (_event, payload: { workId: string }) => {
+      const window = context.getMainWindow();
+      const picked = await dialog.showOpenDialog(window as Electron.BrowserWindow, {
+        title: '选择导出目录',
+        properties: ['openDirectory', 'createDirectory'],
+      });
+      if (picked.canceled || !picked.filePaths.length) return { path: '' };
+      const result = exportWork(payload.workId, picked.filePaths[0]);
       try {
         shell.showItemInFolder(result.path);
       } catch (error) {

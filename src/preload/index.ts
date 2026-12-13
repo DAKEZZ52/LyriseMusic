@@ -536,6 +536,8 @@ contextBridge.exposeInMainWorld('electron', {
       invokeWithPlainPayload<{ path: string }>(KARAOKE_IPC_CHANNELS.exportWork, { workId, dir }),
     readAudio: (path: string) =>
       invokeWithPlainPayload<Uint8Array>(KARAOKE_IPC_CHANNELS.readAudio, { path }),
+    readLocalAudio: (path: string) =>
+      invokeWithPlainPayload<Uint8Array>(KARAOKE_IPC_CHANNELS.readLocalAudio, { path }),
     onPrepareProgress: (func: (progress: { stage: string; percent: number }) => void) => {
       const listener = (
         _event: Electron.IpcRendererEvent,

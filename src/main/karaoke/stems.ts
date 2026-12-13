@@ -1,4 +1,4 @@
-/**
+﻿/**
  * LyriseMusic - K歌伴奏准备
  * 文件：stems.ts
  * 描述：把一首歌跑一次人声分离，伴奏/原唱落盘到 cache，同时算出参考音高轨迹并缓存。
@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import log from 'electron-log';
 import { encodeWav } from '../separator/wav';
-import { safeFileName, separatePcm } from '../separator/service';
+import { clearPendingStems, safeFileName, separatePcm } from '../separator/service';
 import { extractPitch } from './pitch';
 import type {
   KaraokeLine,
@@ -110,6 +110,8 @@ export async function prepareKaraoke(
   const durationSec =
     stems.sampleRate > 0 && stems.vocals[0] ? stems.vocals[0].length / stems.sampleRate : 0;
   const refFrames = extractPitch(toMono(stems.vocals), stems.sampleRate);
+  // 落盘后立刻释放内存里的整首波形（两轨 5 分钟歌约 200MB）
+  clearPendingStems();
   onProgress('save', 1);
 
   const meta: CacheMeta = {
