@@ -103,4 +103,7 @@ export const KARAOKE_IPC_CHANNELS = {
   renderMix: 'karaoke:renderMix',
   renderShifted: 'karaoke:renderShifted',
   exportWork: 'karaoke:exportWork',
+  readAudio: 'karaoke:readAudio',
+  extractPitch: 'karaoke:extractPitch',
+  readWork: 'karaoke:readWork',
 } as const;

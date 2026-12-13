@@ -169,6 +169,17 @@ const registerBuiltinActions = () => {
   });
 
   builtinApi.register({
+    id: 'karaoke',
+    title: 'K歌',
+    icon: iconMicrophone,
+    defaultPlacement: 'more',
+    order: 40,
+    onClick: async () => {
+      await router.push({ path: '/main/karaoke' });
+    },
+  });
+
+  builtinApi.register({
     id: 'separator',
     title: '人声分离',
     icon: iconScissors,

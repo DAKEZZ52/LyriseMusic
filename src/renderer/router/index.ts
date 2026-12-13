@@ -103,6 +103,24 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '人声分离', keepAlive: true },
       },
       {
+        path: 'karaoke',
+        name: 'karaoke',
+        component: () => import('@/views/karaoke/KaraokeList.vue'),
+        meta: { title: 'K歌' },
+      },
+      {
+        path: 'karaoke/sing',
+        name: 'karaoke-sing',
+        component: () => import('@/views/karaoke/KaraokeSing.vue'),
+        meta: { title: 'K歌' },
+      },
+      {
+        path: 'karaoke/result',
+        name: 'karaoke-result',
+        component: () => import('@/views/karaoke/KaraokeResult.vue'),
+        meta: { title: 'K歌结果' },
+      },
+      {
         path: 'purchased',
         name: 'purchased',
         component: () => import('@/views/Purchased.vue'),

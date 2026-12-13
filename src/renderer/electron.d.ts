@@ -243,6 +243,7 @@ export interface IElectronAPI {
       take: KaraokeTake;
     }) => Promise<{ workId: string; dir: string }>;
     listWorks: () => Promise<KaraokeWorkSummary[]>;
+    readWork: (workId: string) => Promise<KaraokeResult | null>;
     deleteWork: (workId: string) => Promise<boolean>;
     renderMix: (
       workId: string,
@@ -250,6 +251,8 @@ export interface IElectronAPI {
     ) => Promise<{ mixedPath: string }>;
     renderShifted: (songKey: string, semitones: number) => Promise<{ path: string }>;
     exportWork: (workId: string, dir?: string) => Promise<{ path: string }>;
+    readAudio: (path: string) => Promise<Uint8Array>;
+    extractPitch: (take: KaraokeTake) => Promise<KaraokePitchFrame[]>;
     onPrepareProgress: (func: (progress: { stage: string; percent: number }) => void) => () => void;
   };  localMusic: {
     listLibraries: () => Promise<LocalMusicLibrary[]>;

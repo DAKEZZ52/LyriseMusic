@@ -11,15 +11,7 @@ import path from 'node:path';
 import { ipcRegistry } from '../ipc/registry';
 import { assertFeatureEnabled } from '../remoteFlags';
 import type { IpcContext } from '../ipc/types';
-import {
-  MODEL_LIST,
-  ensureModel,
-  getModelDir,
-  isModelDownloaded,
-  loadSession,
-  setModelDir,
-} from './model';
-import { separate } from './mdxSeparator';
+import { MODEL_LIST, ensureModel, getModelDir, isModelDownloaded, setModelDir } from './model';
 import { encodeWav } from './wav';
 import { pitchShift } from './pitchShift';
 import {
@@ -28,14 +20,8 @@ import {
   type SeparatorProgress,
   type SeparatorModelInfo,
   type SeparatorOutput,
-  type SeparatorResult,
 } from '../../shared/separator';
-import type { InferenceSession } from 'onnxruntime-node';
-import {
-  getPendingStems,
-  safeFileName,
-  separatePcm,
-} from './service';
+import { getPendingStems, separatePcm } from './service';
 
 /** 注册分离模块全部 IPC 处理器。 */
 export const registerSeparatorHandlers = (context: IpcContext): void => {

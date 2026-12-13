@@ -15,14 +15,9 @@ import { encodeWav } from '../separator/wav';
 import { pitchShift } from '../separator/pitchShift';
 import { prepareKaraoke, getCacheDir } from './stems';
 import { scoreTake } from './scoring';
+import { extractPitch } from './pitch';
 import { decodeWav } from './wavRead';
-import {
-  deleteWork,
-  exportWork,
-  listWorks,
-  renderMix,
-  saveWork,
-} from './works';
+import { deleteWork, exportWork, listWorks, readWorkResult, renderMix, saveWork } from './works';
 import {
   KARAOKE_IPC_CHANNELS,
   type KaraokeLine,
@@ -88,32 +83,33 @@ export const registerKaraokeHandlers = (context: IpcContext): void => {
   );
 
   /** 结束录音，返回单声道 Float32 PCM */
-  ipcRegistry.registerHandler(
-    KARAOKE_IPC_CHANNELS.takeStop,
-    async (): Promise<KaraokeTake> => {
-      const capture = requireAudioCapture();
-      const captured = capture.stopCapture({ sampleFormat: 'f32le' });
-      const mono = takeBufferToFloat32(captured.data);
-      return {
-        data: [mono],
-        sampleRate: captured.sampleRate,
-        channels: 1,
-        durationMs: captured.durationMs,
-      };
-    },
-  );
+  ipcRegistry.registerHandler(KARAOKE_IPC_CHANNELS.takeStop, async (): Promise<KaraokeTake> => {
+    const capture = requireAudioCapture();
+    const captured = capture.stopCapture({ sampleFormat: 'f32le' });
+    const mono = takeBufferToFloat32(captured.data);
+    return {
+      data: [mono],
+      sampleRate: captured.sampleRate,
+      channels: 1,
+      durationMs: captured.durationMs,
+    };
+  });
 
   ipcRegistry.registerHandler(
     KARAOKE_IPC_CHANNELS.saveWork,
-    async (
-      _event,
-      payload: { songKey: string; result: KaraokeResult; take: KaraokeTake },
-    ) => saveWork(payload),
+    async (_event, payload: { songKey: string; result: KaraokeResult; take: KaraokeTake }) =>
+      saveWork(payload),
   );
 
   ipcRegistry.registerHandler(
     KARAOKE_IPC_CHANNELS.listWorks,
     async (): Promise<KaraokeWorkSummary[]> => listWorks(),
+  );
+
+  ipcRegistry.registerHandler(
+    KARAOKE_IPC_CHANNELS.readWork,
+    async (_event, payload: { workId: string }): Promise<KaraokeResult | null> =>
+      readWorkResult(payload?.workId),
   );
 
   ipcRegistry.registerHandler(
@@ -130,10 +126,7 @@ export const registerKaraokeHandlers = (context: IpcContext): void => {
   /** 伴奏升降调：离线重建并缓存到 cache/<songKey>/shifted-<n>.wav */
   ipcRegistry.registerHandler(
     KARAOKE_IPC_CHANNELS.renderShifted,
-    async (
-      _event,
-      payload: { songKey: string; semitones: number },
-    ): Promise<{ path: string }> => {
+    async (_event, payload: { songKey: string; semitones: number }): Promise<{ path: string }> => {
       const semitones = Math.round(Math.max(-5, Math.min(5, Number(payload?.semitones) || 0)));
       const dir = getCacheDir(payload.songKey);
       const source = path.join(dir, 'instrumental.wav');
@@ -146,6 +139,34 @@ export const registerKaraokeHandlers = (context: IpcContext): void => {
       const shifted = pitchShift(decoded.channels, semitones);
       fs.writeFileSync(target, encodeWav(shifted, decoded.sampleRate, 24));
       return { path: target };
+    },
+  );
+
+  /** 从录音 PCM 提取音高轨迹（音高算法在主进程，避免把大数组搬来搬去） */
+  ipcRegistry.registerHandler(
+    KARAOKE_IPC_CHANNELS.extractPitch,
+    async (_event, take: KaraokeTake): Promise<KaraokePitchFrame[]> => {
+      const channels = (take?.data ?? []).map((c) => Float32Array.from(c as ArrayLike<number>));
+      if (!channels.length || !channels[0]?.length) return [];
+      const mono =
+        channels.length === 1
+          ? channels[0]
+          : channels[0].map(
+              (v, i) =>
+                v / channels.length +
+                channels.slice(1).reduce((s, c) => s + (c[i] ?? 0), 0) / channels.length,
+            );
+      return extractPitch(mono, take.sampleRate || 44100);
+    },
+  );
+
+  /** 读取本地音频字节（渲染层拿不到 file:// 的 fetch）：返回 Uint8Array */
+  ipcRegistry.registerHandler(
+    KARAOKE_IPC_CHANNELS.readAudio,
+    async (_event, payload: { path: string }): Promise<Uint8Array> => {
+      const target = String(payload?.path || '');
+      if (!target || target.includes('..')) throw new Error('音频路径非法');
+      return new Uint8Array(fs.readFileSync(target));
     },
   );
 

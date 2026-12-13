@@ -21,11 +21,10 @@ const getWorkDir = (workId: string) => {
 };
 
 /** 保存一次作品：伴奏从 cache 复制，录音写 take.wav，分数写 result.json */
-export function saveWork(input: {
-  songKey: string;
-  result: KaraokeResult;
-  take: KaraokeTake;
-}): { workId: string; dir: string } {
+export function saveWork(input: { songKey: string; result: KaraokeResult; take: KaraokeTake }): {
+  workId: string;
+  dir: string;
+} {
   const workId = input.result.id.replace(/[^a-zA-Z0-9_-]/g, '');
   if (!workId) throw new Error('作品 ID 非法');
   const dir = getWorkDir(workId);
@@ -105,10 +104,7 @@ export function renderMix(
   const take = decodeWav(fs.readFileSync(takePath));
   const sampleRate = music.sampleRate;
   const channelCount = Math.max(music.channels.length, 1);
-  const length = Math.max(
-    music.channels[0]?.length ?? 0,
-    take.channels[0]?.length ?? 0,
-  );
+  const length = Math.max(music.channels[0]?.length ?? 0, take.channels[0]?.length ?? 0);
   const mixed: Float32Array[] = Array.from(
     { length: channelCount },
     () => new Float32Array(length),

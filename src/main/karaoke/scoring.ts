@@ -123,7 +123,7 @@ export function scoreTake(input: ScoreInput): KaraokeResult {
   const lineScores: KaraokeLineScore[] = [];
   let weightedSum = 0;
   let weightSum = 0;
-  let rhythmScores: number[] = [];
+  const rhythmScores: number[] = [];
 
   if (lines.length) {
     for (const line of lines) {
@@ -187,7 +187,11 @@ export function scoreTake(input: ScoreInput): KaraokeResult {
           counted += 1;
         }
         if (i % step === 0) {
-          curve.push({ t: Number(rf.t.toFixed(3)), user: userCents, ref: Number(hzToCents(rf.hz).toFixed(1)) });
+          curve.push({
+            t: Number(rf.t.toFixed(3)),
+            user: userCents,
+            ref: Number(hzToCents(rf.hz).toFixed(1)),
+          });
         }
       }
 

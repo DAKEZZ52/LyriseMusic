@@ -17,7 +17,13 @@ const meta = { id: 'w1', songId: 's1', title: '测试', artist: '某人', create
 
 test('音高完全一致得满分', () => {
   const ref = frames(0, 200, 440);
-  const r = scoreTake({ ref, take: frames(0, 200, 440), lines: [line(0, 0, 2)], durationSec: 2, meta });
+  const r = scoreTake({
+    ref,
+    take: frames(0, 200, 440),
+    lines: [line(0, 0, 2)],
+    durationSec: 2,
+    meta,
+  });
   assert.equal(r.totalScore, 100);
   assert.equal(r.lines[0].bad, false);
 });

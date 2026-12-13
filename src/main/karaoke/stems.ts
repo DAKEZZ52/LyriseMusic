@@ -119,11 +119,12 @@ export async function prepareKaraoke(
     durationSec,
     lines: input.lines,
     refFrames: refFrames.map(
-      (f) => [Number(f.t.toFixed(3)), Number(f.hz.toFixed(2)), Number(f.confidence.toFixed(2))] as [
-        number,
-        number,
-        number,
-      ],
+      (f) =>
+        [Number(f.t.toFixed(3)), Number(f.hz.toFixed(2)), Number(f.confidence.toFixed(2))] as [
+          number,
+          number,
+          number,
+        ],
     ),
   };
   fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta));

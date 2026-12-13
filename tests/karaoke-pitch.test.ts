@@ -20,10 +20,7 @@ test('440Hz 正弦能被认成 A4', () => {
 
 test('静音没有可用帧', () => {
   const frames = extractPitch(new Float32Array(44100), 44100);
-  assert.equal(
-    frames.filter((f) => f.confidence > 0.5).length,
-    0,
-  );
+  assert.equal(frames.filter((f) => f.confidence > 0.5).length, 0);
 });
 
 test('音高轨迹的时间轴按跳长递增', () => {

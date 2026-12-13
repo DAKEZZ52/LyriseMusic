@@ -26,6 +26,7 @@ if (process.platform === 'win32') {
 // 禁用 Chromium 备用 renderer 预热，减少启动后空闲 renderer 常驻。
 app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess');
 
+
 if (process.platform === 'win32') {
   app.commandLine.appendSwitch('no-sandbox');
 }

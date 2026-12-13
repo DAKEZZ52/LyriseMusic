@@ -511,15 +511,15 @@ contextBridge.exposeInMainWorld('electron', {
     }) => ipcRenderer.invoke(KARAOKE_IPC_CHANNELS.score, payload) as Promise<KaraokeResult>,
     takeStart: (payload: { deviceId?: string } = {}) =>
       invokeWithPlainPayload<{ running: boolean }>(KARAOKE_IPC_CHANNELS.takeStart, payload),
-    takeStop: () =>
-      ipcRenderer.invoke(KARAOKE_IPC_CHANNELS.takeStop) as Promise<KaraokeTake>,
+    takeStop: () => ipcRenderer.invoke(KARAOKE_IPC_CHANNELS.takeStop) as Promise<KaraokeTake>,
     saveWork: (payload: { songKey: string; result: KaraokeResult; take: KaraokeTake }) =>
       ipcRenderer.invoke(KARAOKE_IPC_CHANNELS.saveWork, payload) as Promise<{
         workId: string;
         dir: string;
       }>,
-    listWorks: () =>
-      invokeWithPlainPayload<KaraokeWorkSummary[]>(KARAOKE_IPC_CHANNELS.listWorks),
+    listWorks: () => invokeWithPlainPayload<KaraokeWorkSummary[]>(KARAOKE_IPC_CHANNELS.listWorks),
+    readWork: (workId: string) =>
+      invokeWithPlainPayload<KaraokeResult | null>(KARAOKE_IPC_CHANNELS.readWork, { workId }),
     deleteWork: (workId: string) =>
       invokeWithPlainPayload<boolean>(KARAOKE_IPC_CHANNELS.deleteWork, { workId }),
     renderMix: (workId: string, gains?: { vocal: number; music: number }) =>
@@ -534,6 +534,8 @@ contextBridge.exposeInMainWorld('electron', {
       }),
     exportWork: (workId: string, dir?: string) =>
       invokeWithPlainPayload<{ path: string }>(KARAOKE_IPC_CHANNELS.exportWork, { workId, dir }),
+    readAudio: (path: string) =>
+      invokeWithPlainPayload<Uint8Array>(KARAOKE_IPC_CHANNELS.readAudio, { path }),
     onPrepareProgress: (func: (progress: { stage: string; percent: number }) => void) => {
       const listener = (
         _event: Electron.IpcRendererEvent,

@@ -33,6 +33,7 @@ import { usePlaylistStore } from '@/stores/playlist';
 import { useThemeStore } from '@/stores/theme';
 import { useToastStore } from '@/stores/toast';
 import { createThemedIconCoverUrl } from '@/utils/cover';
+import { decodeResample } from '@/utils/audioDecode';
 import { iconScissors } from '@/icons';
 import type { Song } from '@/models/song';
 import type {
@@ -41,8 +42,6 @@ import type {
   SeparatorResult,
   SeparatorOutput,
 } from '../../shared/separator';
-
-const TARGET_RATE = 44100;
 
 const playerStore = usePlayerStore();
 const playlistStore = usePlaylistStore();
@@ -241,36 +240,6 @@ function readableError(error: unknown): string {
   const index = raw.lastIndexOf('Error: ');
   const reason = (index >= 0 ? raw.slice(index + 7) : raw).trim();
   return reason || raw;
-}
-
-/** 解码并重采样到 44100。 */
-async function decodeResample(
-  arrayBuffer: ArrayBuffer,
-): Promise<{ data: Float32Array[]; channels: number; sampleRate: number }> {
-  const ctx = new AudioContext();
-  const audio = await ctx.decodeAudioData(arrayBuffer.slice(0));
-  let buffer: AudioBuffer = audio;
-
-  if (audio.sampleRate !== TARGET_RATE) {
-    const targetLen = Math.round((audio.length * TARGET_RATE) / audio.sampleRate);
-    const offline = new OfflineAudioContext(audio.numberOfChannels, targetLen, TARGET_RATE);
-    const node = offline.createBufferSource();
-    node.buffer = audio;
-    node.connect(offline.destination);
-    node.start();
-    buffer = await offline.startRendering();
-  }
-  void ctx.close();
-
-  const data: Float32Array[] = [];
-  for (let ch = 0; ch < buffer.numberOfChannels; ch += 1) {
-    data.push(buffer.getChannelData(ch).slice());
-  }
-  return {
-    data,
-    channels: buffer.numberOfChannels,
-    sampleRate: TARGET_RATE,
-  };
 }
 
 function onFilePicked(event: Event) {
