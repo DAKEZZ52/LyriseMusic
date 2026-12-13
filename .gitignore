@@ -95,3 +95,5 @@ room-server/rooms.json
 
 # Vite prebuild cache (in repo root so reinstalling node_modules keeps it)
 .vite-cache/
+
+.superpowers/
