@@ -5,11 +5,28 @@
  */
 import type { KaraokePitchFrame } from '../../shared/karaoke';
 
-const WINDOW = 2048;
-const HOP = 441; // 44.1kHz 下约 10ms
+const WINDOW = 512;
+/** 内部统一降到这个采样率做音高分析：够覆盖 80–1000Hz，计算量只有 44.1k 的四分之一 */
+const TARGET_RATE = 11025;
+/** 帧间隔（秒），20ms 一帧，够画曲线也不至于太慢 */
+const HOP_SEC = 0.02;
 const MIN_HZ = 80;
 const MAX_HZ = 1000;
 const SILENCE_RMS = 0.004;
+
+/** 简单盒式降采样（音高分析不需要高质量重采样） */
+function downsample(mono: Float32Array, sampleRate: number): { data: Float32Array; rate: number } {
+  const factor = Math.max(1, Math.floor(sampleRate / TARGET_RATE));
+  if (factor === 1) return { data: mono, rate: sampleRate };
+  const outLen = Math.floor(mono.length / factor);
+  const out = new Float32Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    let sum = 0;
+    for (let k = 0; k < factor; k++) sum += mono[i * factor + k];
+    out[i] = sum / factor;
+  }
+  return { data: out, rate: sampleRate / factor };
+}
 
 /**
  * 单帧基频（YIN：累计均值归一化差分函数 CMNDF，取第一个低于阈值的谷，避免倍频/半频错判）。
@@ -98,14 +115,15 @@ function framePitch(
   return { hz: sampleRate / refined, confidence };
 }
 
-/** 整段 PCM 的音高轨迹：窗 2048、跳 441。 */
+/** 整段 PCM 的音高轨迹：内部降到 11k、窗 512、20ms 一帧。 */
 export function extractPitch(mono: Float32Array, sampleRate: number): KaraokePitchFrame[] {
   if (!mono.length) return [];
-  const hop = Math.max(1, Math.round((HOP * sampleRate) / 44100));
+  const { data, rate } = downsample(mono, sampleRate || TARGET_RATE);
+  const hop = Math.max(1, Math.round(HOP_SEC * rate));
   const frames: KaraokePitchFrame[] = [];
-  for (let offset = 0; offset + hop <= mono.length; offset += hop) {
-    const { hz, confidence } = framePitch(mono, offset, sampleRate);
-    frames.push({ t: Number(((offset + hop / 2) / sampleRate).toFixed(4)), hz, confidence });
+  for (let offset = 0; offset + hop <= data.length; offset += hop) {
+    const { hz, confidence } = framePitch(data, offset, rate);
+    frames.push({ t: Number(((offset + hop / 2) / rate).toFixed(4)), hz, confidence });
   }
   return frames;
 }
