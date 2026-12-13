@@ -501,6 +501,15 @@ contextBridge.exposeInMainWorld('electron', {
     // 音频数据走原生 invoke：invokeWithPlainPayload 的 JSON 序列化会压坏 Float32Array
     prepare: (input: KaraokePrepareInput) =>
       ipcRenderer.invoke(KARAOKE_IPC_CHANNELS.prepare, input) as Promise<KaraokePrepareResult>,
+    prepareOfficial: (payload: {
+      song: { id: string; title: string; artist: string };
+      urls: string[];
+      lines: KaraokeLine[];
+    }) =>
+      ipcRenderer.invoke(
+        KARAOKE_IPC_CHANNELS.prepareOfficial,
+        payload,
+      ) as Promise<KaraokePrepareResult>,
     score: (payload: {
       ref: KaraokePitchFrame[];
       take: KaraokePitchFrame[];

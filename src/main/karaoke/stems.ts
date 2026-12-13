@@ -86,6 +86,7 @@ export async function prepareKaraoke(
       durationSec: cached.durationSec,
       refFrames: cached.refFrames.map(([t, hz, confidence]) => ({ t, hz, confidence })),
       lines: cached.lines,
+      source: 'separate',
     };
   }
 
@@ -132,7 +133,14 @@ export async function prepareKaraoke(
   fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta));
   log.info('[Karaoke] prepare done', { songKey, durationSec: Math.round(durationSec) });
 
-  return { songKey, instrumentalPath, durationSec, refFrames, lines: input.lines };
+  return {
+    songKey,
+    instrumentalPath,
+    durationSec,
+    refFrames,
+    lines: input.lines,
+    source: 'separate',
+  };
 }
 
 export type { KaraokePitchFrame };

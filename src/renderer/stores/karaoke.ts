@@ -1,11 +1,12 @@
-/**
+﻿/**
  * LyriseMusic - K歌 store
  * 文件：karaoke.ts (store)
  * 描述：作品列表、当前演唱会话（准备/录音/打分/保存）。
  */
 import { defineStore } from 'pinia';
-import { getLyric, searchLyric } from '@/api/music';
+import { getLyric, getSongUrl, searchLyric } from '@/api/music';
 import { decodeResample, fetchSongBuffer } from '@/utils/audioDecode';
+import { resolveUrlsFromResponse } from '@/stores/player/utils';
 import { parseLRC } from '@/utils/lyric';
 import { logger } from '@/utils/logger';
 import { karaokePlayer } from '@/utils/karaokePlayer';
@@ -163,14 +164,37 @@ export const useKaraokeStore = defineStore('karaoke', {
         });
 
         try {
-          const prepared: KaraokePrepareResult = await window.electron.karaoke.prepare({
-            song: { id: String(song.id), title, artist, baseName: `${title}-${artist}` },
-            modelId,
-            channels: decoded.channels,
-            sampleRate: decoded.sampleRate,
-            data: decoded.data,
-            lines,
-          });
+          // 先试官方分轨：命中就是几秒，不用跑几十秒的分离
+          let prepared: KaraokePrepareResult | null = null;
+          if (song.hash) {
+            session.stage = 'official';
+            try {
+              const effect = await getSongUrl(String(song.hash), 'acappella');
+              const urls = resolveUrlsFromResponse(effect);
+              if (urls.length) {
+                prepared = await window.electron.karaoke.prepareOfficial({
+                  song: { id: String(song.id), title, artist },
+                  urls,
+                  lines,
+                });
+              }
+            } catch (error) {
+              logger.info('Karaoke', '官方分轨不可用，回退本地分离', error);
+              prepared = null;
+            }
+          }
+
+          if (!prepared) {
+            prepared = await window.electron.karaoke.prepare({
+              song: { id: String(song.id), title, artist, baseName: `${title}-${artist}` },
+              modelId,
+              channels: decoded.channels,
+              sampleRate: decoded.sampleRate,
+              data: decoded.data,
+              lines,
+            });
+          }
+
           Object.assign(session, {
             songKey: prepared.songKey,
             instrumentalPath: prepared.instrumentalPath,
@@ -178,6 +202,7 @@ export const useKaraokeStore = defineStore('karaoke', {
             lines: prepared.lines,
             refFrames: prepared.refFrames,
             prepared: true,
+            source: prepared.source,
           });
         } finally {
           off();

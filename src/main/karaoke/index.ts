@@ -13,7 +13,8 @@ import { assertFeatureEnabled } from '../remoteFlags';
 import { requireAudioCapture } from '../audioCapture';
 import { encodeWav } from '../separator/wav';
 import { pitchShift } from '../separator/pitchShift';
-import { prepareKaraoke, getCacheDir, getKaraokeRoot } from './stems';
+import { prepareKaraoke, getCacheDir, getKaraokeRoot, songKeyFor } from './stems';
+import { prepareFromOfficial } from './official';
 import { ensureInside } from './paths';
 import { scoreTake } from './scoring';
 import { extractPitch } from './pitch';
@@ -106,6 +107,24 @@ export const registerKaraokeHandlers = (context: IpcContext): void => {
   ipcRegistry.registerHandler(
     KARAOKE_IPC_CHANNELS.listWorks,
     async (): Promise<KaraokeWorkSummary[]> => listWorks(),
+  );
+
+  /** 官方分轨：命中就用酷狗 MKV 多轨拆伴奏，省掉本地分离 */
+  ipcRegistry.registerHandler(
+    KARAOKE_IPC_CHANNELS.prepareOfficial,
+    async (
+      _event,
+      payload: {
+        song: { id: string; title: string; artist: string };
+        urls: string[];
+        lines: KaraokeLine[];
+      },
+    ): Promise<KaraokePrepareResult> =>
+      prepareFromOfficial({
+        song: { ...payload.song, songKey: songKeyFor(payload.song, 'official') },
+        urls: payload.urls,
+        lines: payload.lines,
+      }),
   );
 
   ipcRegistry.registerHandler(

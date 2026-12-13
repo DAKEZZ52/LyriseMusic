@@ -81,6 +81,8 @@ export interface KaraokePrepareInput {
 
 export interface KaraokePrepareResult {
   songKey: string;
+  /** 伴奏来源：官方分轨（快）还是本地分离 */
+  source: 'official' | 'separate';
   instrumentalPath: string;
   durationSec: number;
   refFrames: KaraokePitchFrame[];
@@ -97,6 +99,7 @@ export interface KaraokeTake {
 export const KARAOKE_IPC_CHANNELS = {
   prepare: 'karaoke:prepare',
   prepareProgress: 'karaoke:prepareProgress',
+  prepareOfficial: 'karaoke:prepareOfficial',
   score: 'karaoke:score',
   takeStart: 'karaoke:takeStart',
   takeStop: 'karaoke:takeStop',
