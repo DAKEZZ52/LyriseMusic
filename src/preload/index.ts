@@ -39,17 +39,6 @@ import {
   type SeparatorOutput,
   type SeparatorResult,
 } from '../shared/separator';
-import {
-  KARAOKE_IPC_CHANNELS,
-  type KaraokeLine,
-  type KaraokePitchFrame,
-  type KaraokePrepareInput,
-  type KaraokePrepareResult,
-  type KaraokeResult,
-  type KaraokeResultMeta,
-  type KaraokeTake,
-  type KaraokeWorkSummary,
-} from '../shared/karaoke';
 import type {
   DuplicateGroup,
   DuplicateRemoveResult,
@@ -497,56 +486,7 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener(SEPARATOR_IPC_CHANNELS.progress, listener);
     },
   },
-  karaoke: {
-    // 音频数据走原生 invoke：invokeWithPlainPayload 的 JSON 序列化会压坏 Float32Array
-    prepare: (input: KaraokePrepareInput) =>
-      ipcRenderer.invoke(KARAOKE_IPC_CHANNELS.prepare, input) as Promise<KaraokePrepareResult>,
-    score: (payload: {
-      ref: KaraokePitchFrame[];
-      take: KaraokePitchFrame[];
-      lines: KaraokeLine[];
-      durationSec: number;
-      meta: KaraokeResultMeta;
-      speakerRecording?: boolean;
-    }) => ipcRenderer.invoke(KARAOKE_IPC_CHANNELS.score, payload) as Promise<KaraokeResult>,
-    takeStart: (payload: { deviceId?: string } = {}) =>
-      invokeWithPlainPayload<{ running: boolean }>(KARAOKE_IPC_CHANNELS.takeStart, payload),
-    takeStop: () => ipcRenderer.invoke(KARAOKE_IPC_CHANNELS.takeStop) as Promise<KaraokeTake>,
-    saveWork: (payload: { songKey: string; result: KaraokeResult; take: KaraokeTake }) =>
-      ipcRenderer.invoke(KARAOKE_IPC_CHANNELS.saveWork, payload) as Promise<{
-        workId: string;
-        dir: string;
-      }>,
-    listWorks: () => invokeWithPlainPayload<KaraokeWorkSummary[]>(KARAOKE_IPC_CHANNELS.listWorks),
-    readWork: (workId: string) =>
-      invokeWithPlainPayload<KaraokeResult | null>(KARAOKE_IPC_CHANNELS.readWork, { workId }),
-    deleteWork: (workId: string) =>
-      invokeWithPlainPayload<boolean>(KARAOKE_IPC_CHANNELS.deleteWork, { workId }),
-    renderMix: (workId: string, gains?: { vocal: number; music: number }) =>
-      invokeWithPlainPayload<{ mixedPath: string }>(KARAOKE_IPC_CHANNELS.renderMix, {
-        workId,
-        gains,
-      }),
-    renderShifted: (songKey: string, semitones: number) =>
-      invokeWithPlainPayload<{ path: string }>(KARAOKE_IPC_CHANNELS.renderShifted, {
-        songKey,
-        semitones,
-      }),
-    exportWork: (workId: string, dir?: string) =>
-      invokeWithPlainPayload<{ path: string }>(KARAOKE_IPC_CHANNELS.exportWork, { workId, dir }),
-    readAudio: (path: string) =>
-      invokeWithPlainPayload<Uint8Array>(KARAOKE_IPC_CHANNELS.readAudio, { path }),
-    readLocalAudio: (path: string) =>
-      invokeWithPlainPayload<Uint8Array>(KARAOKE_IPC_CHANNELS.readLocalAudio, { path }),
-    onPrepareProgress: (func: (progress: { stage: string; percent: number }) => void) => {
-      const listener = (
-        _event: Electron.IpcRendererEvent,
-        progress: { stage: string; percent: number },
-      ) => func(progress);
-      ipcRenderer.on(KARAOKE_IPC_CHANNELS.prepareProgress, listener);
-      return () => ipcRenderer.removeListener(KARAOKE_IPC_CHANNELS.prepareProgress, listener);
-    },
-  },
+
   diagnostics: {
     getMemory: async (label?: string): Promise<DiagnosticsMemorySnapshot> => ({
       capturedAt: Date.now(),

@@ -1,14 +1,4 @@
-﻿import type { ShortcutRegistrationRequest, ShortcutRegistrationResult } from '../shared/shortcuts';
-import type {
-  KaraokeLine,
-  KaraokePitchFrame,
-  KaraokePrepareInput,
-  KaraokePrepareResult,
-  KaraokeResult,
-  KaraokeResultMeta,
-  KaraokeTake,
-  KaraokeWorkSummary,
-} from '../shared/karaoke';
+import type { ShortcutRegistrationRequest, ShortcutRegistrationResult } from '../shared/shortcuts';
 import type {
   DesktopLyricCommand,
   DesktopLyricClientRect,
@@ -225,37 +215,7 @@ export interface IElectronAPI {
     revealDir: (dir: string) => Promise<boolean>;
     onProgress: (func: (progress: SeparatorProgress) => void) => () => void;
   };
-  karaoke: {
-    prepare: (input: KaraokePrepareInput) => Promise<KaraokePrepareResult>;
-    score: (payload: {
-      ref: KaraokePitchFrame[];
-      take: KaraokePitchFrame[];
-      lines: KaraokeLine[];
-      durationSec: number;
-      meta: KaraokeResultMeta;
-      speakerRecording?: boolean;
-    }) => Promise<KaraokeResult>;
-    takeStart: (payload?: { deviceId?: string }) => Promise<{ running: boolean }>;
-    takeStop: () => Promise<KaraokeTake>;
-    saveWork: (payload: {
-      songKey: string;
-      result: KaraokeResult;
-      take: KaraokeTake;
-    }) => Promise<{ workId: string; dir: string }>;
-    listWorks: () => Promise<KaraokeWorkSummary[]>;
-    readWork: (workId: string) => Promise<KaraokeResult | null>;
-    deleteWork: (workId: string) => Promise<boolean>;
-    renderMix: (
-      workId: string,
-      gains?: { vocal: number; music: number },
-    ) => Promise<{ mixedPath: string }>;
-    renderShifted: (songKey: string, semitones: number) => Promise<{ path: string }>;
-    exportWork: (workId: string, dir?: string) => Promise<{ path: string }>;
-    readAudio: (path: string) => Promise<Uint8Array>;
-    readLocalAudio: (path: string) => Promise<Uint8Array>;
-    extractPitch: (take: KaraokeTake) => Promise<KaraokePitchFrame[]>;
-    onPrepareProgress: (func: (progress: { stage: string; percent: number }) => void) => () => void;
-  };  localMusic: {
+  localMusic: {
     listLibraries: () => Promise<LocalMusicLibrary[]>;
     pickFolder: () => Promise<string | null>;
     addLibrary: (root: string) => Promise<LocalMusicLibrary>;

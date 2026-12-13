@@ -11,7 +11,15 @@ import path from 'node:path';
 import { ipcRegistry } from '../ipc/registry';
 import { assertFeatureEnabled } from '../remoteFlags';
 import type { IpcContext } from '../ipc/types';
-import { MODEL_LIST, ensureModel, getModelDir, isModelDownloaded, setModelDir } from './model';
+import {
+  MODEL_LIST,
+  ensureModel,
+  getModelDir,
+  isModelDownloaded,
+  loadSession,
+  setModelDir,
+} from './model';
+import { separate } from './mdxSeparator';
 import { encodeWav } from './wav';
 import { pitchShift } from './pitchShift';
 import {
@@ -20,8 +28,30 @@ import {
   type SeparatorProgress,
   type SeparatorModelInfo,
   type SeparatorOutput,
+  type SeparatorResult,
 } from '../../shared/separator';
-import { getPendingStems, separatePcm } from './service';
+import type { InferenceSession } from 'onnxruntime-node';
+
+/** 已加载的推理会话缓存（按 modelId）。 */
+const sessionCache = new Map<string, InferenceSession>();
+
+/** 已分离但尚未保存的波形（只保留最近一次，避免长期占用内存）。 */
+interface PendingStems {
+  baseName: string;
+  sampleRate: number;
+  vocals: Float32Array[];
+  instrumental: Float32Array[];
+  /** 变调半音数（0 = 原调）。 */
+  keyShift: number;
+}
+
+let pendingStems: { id: string; stems: PendingStems } | null = null;
+let pendingSeq = 0;
+
+/** 清理文件名中的非法字符。 */
+function safeFileName(name: string): string {
+  return name.replace(/[\\/:*?"<>|]/g, '_').slice(0, 120) || 'audio';
+}
 
 /** 注册分离模块全部 IPC 处理器。 */
 export const registerSeparatorHandlers = (context: IpcContext): void => {
@@ -66,14 +96,63 @@ export const registerSeparatorHandlers = (context: IpcContext): void => {
     SEPARATOR_IPC_CHANNELS.start,
     async (event, payload: { modelId: string; input: SeparatorPcmInput }) => {
       await assertFeatureEnabled('separator');
+      const spec = MODEL_LIST.find((s) => s.id === payload.modelId);
+      if (!spec) throw new Error('未找到所选模型');
+      if (!isModelDownloaded(spec)) {
+        throw new Error('请先在分离模型处下载模型');
+      }
+      const { input } = payload;
+      if (!input || !Array.isArray(input.data) || input.data.length === 0) {
+        throw new Error('音频数据为空');
+      }
+
+      // 归一化 PCM：无论收到 Float32Array 还是普通数组（容错），
+      // 统一转成 Float32Array 供推理使用，并校验每个声道非空。
+      const data: Float32Array[] = input.data.map((channel) =>
+        Float32Array.from(channel as ArrayLike<number>),
+      );
+      if (data.length === 0 || data[0].length === 0) {
+        throw new Error('音频数据为空');
+      }
+
       const sendProgress = (stage: SeparatorProgress['stage'], percent: number) => {
         event.sender.send(SEPARATOR_IPC_CHANNELS.progress, {
           stage,
           percent: Math.max(0, Math.min(1, percent)),
         } satisfies SeparatorProgress);
       };
-      const { result } = await separatePcm(payload, sendProgress);
-      return result;
+
+      // 1. 加载会话
+      let session = sessionCache.get(spec.id);
+      if (!session) {
+        session = await loadSession(spec);
+        sessionCache.set(spec.id, session);
+      }
+
+      // 2. 分离
+      const result = await separate(data, spec, session, (p) => sendProgress('separate', p));
+
+      // 3. 暂存波形，交给「保存」步骤落盘
+      pendingSeq += 1;
+      const cacheId = `separator-${pendingSeq}`;
+      const keyShift = Number(payload.input?.keyShift ?? 0);
+      const stems: PendingStems = {
+        baseName: safeFileName(input.baseName),
+        sampleRate: input.sampleRate,
+        vocals: result.vocals,
+        instrumental: result.instrumental,
+        keyShift: Number.isFinite(keyShift) ? keyShift : 0,
+      };
+      pendingStems = { id: cacheId, stems };
+
+      const durationSec = input.sampleRate > 0 ? data[0].length / input.sampleRate : 0;
+
+      return {
+        cacheId,
+        baseName: stems.baseName,
+        sampleRate: stems.sampleRate,
+        durationSec,
+      } satisfies SeparatorResult;
     },
   );
 
@@ -81,14 +160,13 @@ export const registerSeparatorHandlers = (context: IpcContext): void => {
   ipcRegistry.registerHandler(
     SEPARATOR_IPC_CHANNELS.save,
     async (event, payload: { cacheId: string; dir: string }) => {
-      const stems = getPendingStems(payload?.cacheId);
-      if (!stems) {
+      if (!pendingStems || payload?.cacheId !== pendingStems.id) {
         throw new Error('分离结果已失效，请重新分离');
       }
       if (!payload?.dir) {
         throw new Error('未设置保存位置');
       }
-      const { baseName, sampleRate, vocals, instrumental, keyShift } = stems;
+      const { baseName, sampleRate, vocals, instrumental, keyShift } = pendingStems.stems;
 
       const sendProgress = (percent: number) => {
         event.sender.send(SEPARATOR_IPC_CHANNELS.progress, {
