@@ -119,6 +119,7 @@ export const useDownloadStore = defineStore('download', {
           url: resolved.url,
           fallbackUrls: resolved.urls?.filter((url) => url && url !== resolved.url),
           quality: resolved.quality ?? undefined,
+          effect: resolved.effect ?? undefined,
         });
         toast.actionSucceeded('已加入下载队列');
         return created;

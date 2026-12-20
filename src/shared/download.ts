@@ -49,6 +49,8 @@ export interface DownloadCreateRequest {
   fallbackUrls?: string[];
   /** 音质标识，如 128 / 320 / flac / high。 */
   quality?: string;
+  /** 音频效果：accompaniment=伴奏，vocal=人声，其它/缺省=原声。 */
+  effect?: string;
   /** 期望的文件扩展名（不含点），如 mp3 / flac；缺省时由 URL 与 Content-Type 推断。 */
   extName?: string;
 }
@@ -63,6 +65,8 @@ export interface DownloadTaskSnapshot {
   song: DownloadSongMeta;
   /** 音质标识。 */
   quality?: string;
+  /** 音频效果（accompaniment=伴奏 / vocal=人声）；原声为 undefined。 */
+  effect?: string;
   /** 文件扩展名（不含点）。 */
   extName: string;
   /** 下载进度 0~1。 */

@@ -95,7 +95,11 @@ export class DownloadManager {
     const saveDir = resolveSaveDir(settings);
     await fs.promises.mkdir(saveDir, { recursive: true });
 
-    const baseName = buildBaseFileName(request.song);
+    // 伴奏 / 人声这类分轨单独命名，避免和原声同名互相覆盖、也方便在文件夹里认出来
+    const effect = String(request.effect ?? '');
+    const fileNameSuffix =
+      effect === 'accompaniment' ? ' - 伴奏' : effect === 'vocal' ? ' - 人声' : '';
+    const baseName = `${buildBaseFileName(request.song)}${fileNameSuffix}`;
     const extName = inferExtName({
       explicit: request.extName,
       url: request.url,
@@ -111,6 +115,7 @@ export class DownloadManager {
       status: 'pending',
       song: { ...request.song },
       quality: request.quality,
+      effect: effect || undefined,
       extName,
       progress: 0,
       downloadedBytes: 0,
@@ -288,9 +293,11 @@ export class DownloadManager {
     const targetHash = request.song.hash?.trim();
     const targetId = String(request.song.id ?? '').trim();
     const targetQuality = String(request.quality ?? '');
+    const targetEffect = String(request.effect ?? '');
     for (const snapshot of this.snapshots.values()) {
       if (['completed', 'canceled'].includes(snapshot.status)) continue;
       if (String(snapshot.quality ?? '') !== targetQuality) continue;
+      if (String(snapshot.effect ?? '') !== targetEffect) continue;
       const sameHash = targetHash && snapshot.song.hash?.trim() === targetHash;
       const sameId = targetId && String(snapshot.song.id ?? '') === targetId;
       if (sameHash || sameId) return snapshot;
