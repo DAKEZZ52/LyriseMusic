@@ -36,15 +36,44 @@ export interface MetadataWriterOptions {
   session?: Session | null;
 }
 
+/** 全局串行队列：两个下载同时完成时，元数据写入排队执行。 */
+let metadataWriteChain: Promise<void> = Promise.resolve();
+
+/** taglib-wasm 只初始化一次并复用（WASM 实例重复初始化既慢也容易互相干扰）。 */
+let taglibPromise: ReturnType<typeof initTaglib> | null = null;
+async function initTaglib() {
+  const { TagLib } = await import('taglib-wasm');
+  return TagLib.initialize();
+}
+function getTaglib() {
+  if (!taglibPromise) {
+    taglibPromise = initTaglib().catch((error) => {
+      taglibPromise = null;
+      throw error;
+    });
+  }
+  return taglibPromise;
+}
+
 export class MetadataWriter {
   constructor(private readonly options: MetadataWriterOptions = {}) {}
 
   /**
    * 向已下载文件写入元数据。
+   * 并发保护：同一时刻只允许一段元数据写入（taglib-wasm 是单实例 WASM，两个任务同时保存会互相踩内存）。
    * @param filePath 最终文件的绝对路径（文件已完成下载）。
    * @param song     歌曲元信息（含可选的封面 URL 与歌词文本）。
    */
   async write(filePath: string, song: DownloadSongMeta): Promise<void> {
+    const run = metadataWriteChain.then(() => this.writeNow(filePath, song));
+    metadataWriteChain = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  private async writeNow(filePath: string, song: DownloadSongMeta): Promise<void> {
     const ext = filePath.split('.').pop()?.toLowerCase() ?? '';
     // 封面两种格式都需要，先下载；封面失败不影响文本标签写入
     const cover = song.coverUrl ? await this.fetchCover(song.coverUrl).catch(() => null) : null;
@@ -109,8 +138,7 @@ export class MetadataWriter {
     cover: CoverData | null,
   ): Promise<void> {
     // 动态加载 ESM 模块；taglib-wasm 已在 vite external 中，运行时从 node_modules 解析以定位 WASM
-    const { TagLib } = await import('taglib-wasm');
-    const taglib = await TagLib.initialize();
+    const taglib = await getTaglib();
 
     // Windows Defender 等实时保护会在新文件创建后短暂扫描并锁定文件，
     // 立即 open 会 EPERM。重试 3 次，每次间隔 500ms。

@@ -1,4 +1,4 @@
-import { app, ipcMain } from 'electron';
+import { app, crashReporter, ipcMain } from 'electron';
 import fs from 'fs';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
@@ -25,6 +25,10 @@ if (process.platform === 'win32') {
 
 // 禁用 Chromium 备用 renderer 预热，减少启动后空闲 renderer 常驻。
 app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess');
+
+// 崩溃转储：主进程/渲染进程硬崩（shell 闪退、日志无报错）时留下 minidump，便于定位。
+// 只落本地（userData/Crashpad），不上传。
+crashReporter.start({ productName: 'LyriseMusic', uploadToServer: false, compress: false });
 
 if (process.platform === 'win32') {
   app.commandLine.appendSwitch('no-sandbox');

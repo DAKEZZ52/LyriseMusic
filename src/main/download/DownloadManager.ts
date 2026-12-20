@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getManagedNetworkSession } from '../networkPolicy';
 import { getDownloadSettings, resolveSaveDir, updateDownloadSettings } from './downloadSettings';
-import { buildBaseFileName, buildTempPath, inferExtName, resolveTargetPath } from './downloadPaths';
+import { buildBaseFileName, inferExtName, resolveTargetPath } from './downloadPaths';
 import { DownloadTask } from './DownloadTask';
 import { MetadataWriter } from './MetadataWriter';
 import { getKvStorage } from '../storage/kv';
@@ -45,6 +45,10 @@ export class DownloadManager {
   /** 元数据写入器（下载完成后内嵌标题/歌手/专辑/封面/歌词）。 */
   private metadataWriter: MetadataWriter | null = null;
   private initialized = false;
+  /** 已预定的最终路径，避免两个同歌名任务同时拿到同一个路径。 */
+  private readonly reservedPaths = new Set<string>();
+  /** 目标路径解析串行锁：resolveTargetPath 是异步的，并发调用会挑到同一路径。 */
+  private pathLock: Promise<void> = Promise.resolve();
 
   constructor(deps: DownloadManagerDeps) {
     this.deps = deps;
@@ -97,8 +101,8 @@ export class DownloadManager {
       url: request.url,
       quality: request.quality,
     });
-    const filePath = await resolveTargetPath(saveDir, baseName, extName);
-    const tempPath = buildTempPath(filePath);
+    const filePath = await this.reserveTargetPath(saveDir, baseName, extName);
+    const tempPath = `${filePath}.${Math.random().toString(36).slice(2, 8)}.download`;
 
     const now = Date.now();
     const id = this.generateId();
@@ -171,6 +175,7 @@ export class DownloadManager {
     if (snapshot.tempPath) {
       await fs.promises.unlink(snapshot.tempPath).catch(() => undefined);
     }
+    if (snapshot.filePath) this.reservedPaths.delete(snapshot.filePath);
     this.tasks.delete(id);
     this.snapshots.delete(id);
     this.persist();
@@ -184,6 +189,7 @@ export class DownloadManager {
       (snapshot) => snapshot.status === 'completed' || snapshot.status === 'canceled',
     );
     for (const snapshot of removable) {
+      if (snapshot.filePath) this.reservedPaths.delete(snapshot.filePath);
       this.tasks.delete(snapshot.id);
       this.snapshots.delete(snapshot.id);
     }
@@ -257,12 +263,34 @@ export class DownloadManager {
     await this.metadataWriter.write(filePath, song);
   };
 
-  /** 查找同一歌曲的未完成任务（去重）。 */
+  /** 串行地挑一个没被其它任务预定的最终路径，并登记占用。 */
+  private reserveTargetPath(saveDir: string, baseName: string, extName: string): Promise<string> {
+    const run = this.pathLock.then(async () => {
+      let candidate = await resolveTargetPath(saveDir, baseName, extName);
+      let index = 1;
+      while (this.reservedPaths.has(candidate)) {
+        candidate = path.join(saveDir, `${baseName} (${index}).${extName}`);
+        index += 1;
+      }
+      this.reservedPaths.add(candidate);
+      return candidate;
+    });
+    // 锁链不能因为一次失败而卡死
+    this.pathLock = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  /** 查找同一歌曲的未完成任务（去重）。原声/伴奏音质不同，不算重复。 */
   private findActiveDuplicate(request: DownloadCreateRequest): DownloadTaskSnapshot | null {
     const targetHash = request.song.hash?.trim();
     const targetId = String(request.song.id ?? '').trim();
+    const targetQuality = String(request.quality ?? '');
     for (const snapshot of this.snapshots.values()) {
       if (['completed', 'canceled'].includes(snapshot.status)) continue;
+      if (String(snapshot.quality ?? '') !== targetQuality) continue;
       const sameHash = targetHash && snapshot.song.hash?.trim() === targetHash;
       const sameId = targetId && String(snapshot.song.id ?? '') === targetId;
       if (sameHash || sameId) return snapshot;
@@ -283,6 +311,8 @@ export class DownloadManager {
       }
       // 丢弃无效的临时文件信息：若临时文件不存在则无法续传（保留任务，继续时会重新下载）
       this.snapshots.set(persisted.id, persisted);
+      // 恢复出来的任务也占住自己的目标路径，重启后再下同名歌不会撞上
+      if (persisted.filePath) this.reservedPaths.add(persisted.filePath);
       if (persisted.status !== 'completed') {
         const task = new DownloadTask(persisted, this.session as Session, {
           maxRetries: getDownloadSettings().maxRetries,
