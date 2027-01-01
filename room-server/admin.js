@@ -5,6 +5,7 @@
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
+import Database from 'better-sqlite3';
 import fs from "node:fs";
 import zlib from "node:zlib";
 import path from 'path';
@@ -217,7 +218,7 @@ router.post('/bad-words/add', requireAdmin, (req, res) => {
   try {
     db.prepare('INSERT INTO bad_words (word, created_at) VALUES (?, ?)').run(w, Date.now());
     res.json({ ok: true });
-  } catch {
+  } catch (e) {
     res.status(400).json({ error: '该词已存在' });
   }
 });
@@ -232,7 +233,7 @@ router.post('/bad-words/:id/delete', requireAdmin, (req, res) => {
 const NOTICE_FILE = path.join(__dirname, "notice.txt");
 router.get("/notice", requireAdmin, (req, res) => {
   try { res.json({ notice: fs.readFileSync(NOTICE_FILE, "utf8").trim() }); }
-  catch{ res.json({ notice: "" }); }
+  catch(e){ res.json({ notice: "" }); }
 });
 router.post("/notice", requireAdmin, (req, res) => {
   const notice = String(req.body?.notice || "").slice(0, 500);
@@ -243,6 +244,8 @@ router.post("/notice", requireAdmin, (req, res) => {
 // ============ 下载统计（读 nginx 访问日志） ============
 const NGINX_LOG_DIR = '/var/log/nginx';
 const INSTALLER_RE = /^\/dl\/DakeMusic-(\d+\.\d+\.\d+(?:-beta)?)\.exe$/;
+const ANDROID_APK_RE = /^\/lyrise\/lila-[\w.\-]+\.apk$/;
+const PC_ARTIFACT_RE = /^\/dl\/(?:LyriseMusic|DakeMusic)-(\d+\.\d+\.\d+(?:-beta)?)(?:-[\w.-]+)?\.(exe|dmg|zip)$/;
 const MB = 1024 * 1024;
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
@@ -290,12 +293,22 @@ function parseLogLine(line) {
   const reqMatch = request.match(/^\S+ (\S+)/);
   if (!reqMatch) return null;
   const pathname = reqMatch[1].split('?')[0];
-  const verMatch = pathname.match(INSTALLER_RE);
-  if (!verMatch) return null;
+  const verMatch = pathname.match(PC_ARTIFACT_RE);
+  if (!verMatch) {
+    if (!ANDROID_APK_RE.test(pathname)) return null;
+    return {
+      platform: 'android', ip, time, version: 'Android 最新版',
+      status: Number(status),
+      bytes: bytesRaw === '-' ? 0 : Number(bytesRaw),
+    };
+  }
+  const ext = (verMatch[2] || 'exe').toLowerCase();
+  const label = ext === 'dmg' ? 'macOS' : (ext === 'zip' ? 'ZIP' : 'Windows');
   return {
+    platform: 'pc',
     ip,
     time,
-    version: verMatch[1],
+    version: 'PC ' + verMatch[1] + ' · ' + label,
     status: Number(status),
     bytes: bytesRaw === '-' ? 0 : Number(bytesRaw),
   };
@@ -303,6 +316,7 @@ function parseLogLine(line) {
 
 router.get('/downloads', requireAdmin, (req, res) => {
   const days = Math.min(90, Math.max(1, Number(req.query.days) || 14));
+  const platform = ['pc', 'android', 'all'].includes(String(req.query.platform)) ? String(req.query.platform) : 'all';
   const files = listNginxLogs(days);
   const versions = new Map();
   const daily = new Map();
@@ -321,13 +335,15 @@ router.get('/downloads', requireAdmin, (req, res) => {
       const row = parseLogLine(line);
       if (!row) continue;
       totalHits += 1;
+      if (platform !== 'all' && row.platform !== platform) continue;
       const completed = row.status === 200 && row.bytes > MB;
       if (!completed) continue;
 
-      const entry = versions.get(row.version) || { version: row.version, downloads: 0, ips: new Set() };
+      const vKey = row.platform + '::' + row.version;
+      const entry = versions.get(vKey) || { version: row.version, platform: row.platform, downloads: 0, ips: new Set() };
       entry.downloads += 1;
       entry.ips.add(row.ip);
-      versions.set(row.version, entry);
+      versions.set(vKey, entry);
 
       // 时间格式：09/Nov/2026:11:19:24 +0800
       const dateMatch = row.time.match(/^(\d{2})\/(\w{3})\/(\d{4})/);
@@ -340,16 +356,17 @@ router.get('/downloads', requireAdmin, (req, res) => {
       }
 
       allIps.add(row.ip);
-      recent.push({ time: row.time, ip: row.ip, version: row.version, ts: parseLogTime(row.time) });
+      recent.push({ time: row.time, ip: row.ip, version: row.version, platform: row.platform, ts: parseLogTime(row.time) });
     }
   }
 
   const versionList = [...versions.values()]
-    .map((v) => ({ version: v.version, downloads: v.downloads, uniqueIps: v.ips.size }))
+    .map((v) => ({ version: v.version, platform: v.platform || 'win', downloads: v.downloads, uniqueIps: v.ips.size }))
     .sort((a, b) => b.downloads - a.downloads);
 
   res.json({
     days,
+    platform,
     logFiles: files.length,
     totalHits,
     totalDownloads: versionList.reduce((sum, v) => sum + v.downloads, 0),
@@ -362,6 +379,20 @@ router.get('/downloads', requireAdmin, (req, res) => {
       .map(({ time, ip, version }) => ({ time, ip, version })),
     generatedAt: new Date().toISOString(),
   });
+});
+
+// ============ 反馈留言（里拉音乐 App 留言板，转发自建服务） ============
+router.get('/lyrise-messages', requireAdmin, async (req, res) => {
+  try {
+    const r = await fetch('http://127.0.0.1:3102/lyrise/api/messages', {
+      headers: { 'x-from': 'room-server' },
+    });
+    if (!r.ok) return res.status(502).json({ error: '留言服务异常 ' + r.status });
+    const list = await r.json();
+    res.json(Array.isArray(list) ? list.slice(0, 200) : []);
+  } catch (e) {
+    res.status(502).json({ error: '留言服务不可用' });
+  }
 });
 
 // ============ 静态文件（admin 前端页面） ============
