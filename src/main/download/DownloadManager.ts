@@ -13,7 +13,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getManagedNetworkSession } from '../networkPolicy';
 import { getDownloadSettings, resolveSaveDir, updateDownloadSettings } from './downloadSettings';
-import { buildBaseFileName, inferExtName, resolveTargetPath } from './downloadPaths';
+import {
+  buildDownloadBaseName,
+  inferExtName,
+  isSameDownload,
+  resolveTargetPath,
+} from './downloadPaths';
 import { DownloadTask } from './DownloadTask';
 import { MetadataWriter } from './MetadataWriter';
 import { getKvStorage } from '../storage/kv';
@@ -97,9 +102,7 @@ export class DownloadManager {
 
     // 伴奏 / 人声这类分轨单独命名，避免和原声同名互相覆盖、也方便在文件夹里认出来
     const effect = String(request.effect ?? '');
-    const fileNameSuffix =
-      effect === 'accompaniment' ? ' - 伴奏' : effect === 'vocal' ? ' - 人声' : '';
-    const baseName = `${buildBaseFileName(request.song)}${fileNameSuffix}`;
+    const baseName = buildDownloadBaseName(request.song, effect);
     const extName = inferExtName({
       explicit: request.extName,
       url: request.url,
@@ -288,19 +291,28 @@ export class DownloadManager {
     return run;
   }
 
-  /** 查找同一歌曲的未完成任务（去重）。原声/伴奏音质不同，不算重复。 */
+  /** 查找同一歌曲的未完成任务（去重）。同 hash 或同 id，且音质、音效都相同才算同一任务。 */
   private findActiveDuplicate(request: DownloadCreateRequest): DownloadTaskSnapshot | null {
-    const targetHash = request.song.hash?.trim();
-    const targetId = String(request.song.id ?? '').trim();
-    const targetQuality = String(request.quality ?? '');
-    const targetEffect = String(request.effect ?? '');
     for (const snapshot of this.snapshots.values()) {
       if (['completed', 'canceled'].includes(snapshot.status)) continue;
-      if (String(snapshot.quality ?? '') !== targetQuality) continue;
-      if (String(snapshot.effect ?? '') !== targetEffect) continue;
-      const sameHash = targetHash && snapshot.song.hash?.trim() === targetHash;
-      const sameId = targetId && String(snapshot.song.id ?? '') === targetId;
-      if (sameHash || sameId) return snapshot;
+      if (
+        isSameDownload(
+          {
+            id: snapshot.song.id,
+            hash: snapshot.song.hash,
+            quality: snapshot.quality,
+            effect: snapshot.effect,
+          },
+          {
+            id: request.song.id,
+            hash: request.song.hash,
+            quality: request.quality,
+            effect: request.effect,
+          },
+        )
+      ) {
+        return snapshot;
+      }
     }
     return null;
   }

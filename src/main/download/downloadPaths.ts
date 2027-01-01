@@ -92,6 +92,31 @@ export const buildBaseFileName = (song: DownloadSongMeta): string => {
   return name.slice(0, 150);
 };
 
+/**
+ * 下载文件的完整基础名（不含扩展名）：
+ * 伴奏 → "歌手 - 歌名 - 伴奏"，人声 → "歌手 - 歌名 - 人声"，原声保持歌名。
+ */
+export const buildDownloadBaseName = (song: DownloadSongMeta, effect?: string): string => {
+  const base = buildBaseFileName(song);
+  if (effect === 'accompaniment') return `${base} - 伴奏`;
+  if (effect === 'vocal') return `${base} - 人声`;
+  return base;
+};
+
+/** 判断两次下载请求是否指向同一任务：同 hash 或同 id，且音质、音效都相同。 */
+export const isSameDownload = (
+  a: { id?: string; hash?: string; quality?: string; effect?: string },
+  b: { id?: string; hash?: string; quality?: string; effect?: string },
+): boolean => {
+  if (String(a.quality ?? '') !== String(b.quality ?? '')) return false;
+  if (String(a.effect ?? '') !== String(b.effect ?? '')) return false;
+  const hashA = a.hash?.trim();
+  const hashB = b.hash?.trim();
+  const idA = String(a.id ?? '').trim();
+  const idB = String(b.id ?? '').trim();
+  return Boolean((hashA && hashA === hashB) || (idA && idA === idB));
+};
+
 /** 判断文件/目录是否存在。 */
 const pathExists = async (target: string): Promise<boolean> => {
   try {
