@@ -468,41 +468,6 @@ export const useChatRoomStore = defineStore('chatRoom', () => {
       console.warn('[ChatRoom] 拉取队列失败:', e);
     }
   }
-  async function requestSong(song: {
-    songId?: string | number;
-    title: string;
-    artist?: string;
-    cover?: string;
-    url: string;
-    duration?: number;
-    songData?: any;
-  }) {
-    const roomId = currentRoomId.value;
-    if (!roomId) throw new Error('还未进入房间');
-    const r = await roomApi.requestSong(roomId, song);
-    // 请求期间可能已经切房，旧响应不能污染新房间队列
-    if (currentRoomId.value !== roomId) return r;
-    queueRevision += 1;
-    if (Array.isArray(r?.queue)) {
-      musicQueue.value = r.queue;
-    } else if (r?.item) {
-      // LyriseMusic: 兼容旧服务端只返回 item 的情况，先乐观追加，避免界面看起来“没反应”
-      musicQueue.value = [...musicQueue.value, r.item];
-    } else {
-      // 响应里没有任何队列信息时，再回源拉一次最新队列
-      void fetchQueue();
-    }
-    // LyriseMusic: 房间空闲时服务端会把新点的第一首直接开播，这里同步当前曲目并真正播放；
-    // 旧服务端没有 track 字段时，由 music_track_changed 广播兜底。
-    if (r?.current !== undefined) currentTrack.value = r.current ?? null;
-    if (r?.track) playRoomTrack(r.track);
-    return r;
-  }
-  // LyriseMusic: 缓存完整 song 对象（切歌时用来真实播放）
-  function cacheSong(songId: string | number, songObj: any) {
-    songCache.set(String(songId), songObj);
-  }
-
   /**
    * LyriseMusic: 真正把房间当前曲目交给本地播放器。
    * 优先用广播/接口携带的完整 songData（别人点的歌也能播），否则用点歌时缓存的 Song。
@@ -538,28 +503,6 @@ export const useChatRoomStore = defineStore('chatRoom', () => {
         return playerStore.seek(seekTarget);
       })
       .catch((e: any) => console.warn('[点歌台] 切歌播放失败:', e?.message || e));
-  }
-
-  async function nextSong() {
-    const roomId = currentRoomId.value;
-    if (!roomId) throw new Error('还未进入房间');
-    const r = await roomApi.nextSong(roomId);
-    if (currentRoomId.value !== roomId) return r;
-    queueRevision += 1;
-    if (r?.track !== undefined) currentTrack.value = r.track || null;
-    if (Array.isArray(r?.queue)) musicQueue.value = r.queue;
-    // LyriseMusic: 本机是切歌发起方时不等广播，直接开始播放（广播到达后会被 lastPlayedTrackId 去重）
-    if (r?.track) playRoomTrack(r.track);
-    return r;
-  }
-  async function removeSong(index: number) {
-    const roomId = currentRoomId.value;
-    if (!roomId) throw new Error('还未进入房间');
-    const r = await roomApi.removeSong(roomId, index);
-    if (currentRoomId.value !== roomId) return r;
-    queueRevision += 1;
-    if (Array.isArray(r?.queue)) musicQueue.value = r.queue;
-    return r;
   }
 
   // 权限判定：房主或根超管（根超管在别人房间也有全部管理权限）；普通管理员只认房主
@@ -670,9 +613,5 @@ export const useChatRoomStore = defineStore('chatRoom', () => {
     updateMyAvatar,
     updateRoomName,
     fetchQueue,
-    requestSong,
-    nextSong,
-    removeSong,
-    cacheSong,
   };
 });

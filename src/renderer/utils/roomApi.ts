@@ -190,27 +190,9 @@ export const roomApi = {
   setSuperAdmin: (userId: number, isAdmin: boolean) =>
     request(`/api/users/${userId}/super-admin`, { method: 'POST', body: { isAdmin } }),
 
-  // ===== LyriseMusic: 房间点歌台 =====
-  /** 点歌进队列（任何人，免审核，每人最多3首） */
-  requestSong: (
-    roomId: string,
-    song: {
-      songId?: string | number;
-      title: string;
-      artist?: string;
-      cover?: string;
-      url: string;
-      duration?: number;
-      songData?: unknown;
-    },
-  ) => request(`/api/rooms/${roomId}/request-song`, { method: 'POST', body: song }),
+  // ===== LyriseMusic: 房间点歌台（桌面端只跟随网页版广播，不再提供点歌入口） =====
   /** 拉取队列与当前播放（队列变化频繁，禁用 30 秒 GET 缓存） */
   getQueue: (roomId: string) => request(`/api/rooms/${roomId}/queue`, { cache: false }),
-  /** DJ 切到下一首（房主/麦上人） */
-  nextSong: (roomId: string) => request(`/api/rooms/${roomId}/queue/next`, { method: 'POST' }),
-  /** 删除队列中的歌（DJ删任意，普通用户删自己的） */
-  removeSong: (roomId: string, index: number) =>
-    request(`/api/rooms/${roomId}/queue/${index}`, { method: 'DELETE' }),
 
   // ===== LyriseMusic: 全站违禁词（增删由服务端校验超管身份） =====
   getBadWords: () => request('/api/bad-words', { auth: false, cache: false }),

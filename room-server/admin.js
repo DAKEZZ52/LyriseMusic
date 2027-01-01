@@ -1,11 +1,10 @@
-/**
+﻿/**
  * DakeMusic 管理后台 API
  * 挂载在 /admin 路由下
  */
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
-import Database from 'better-sqlite3';
 import fs from "node:fs";
 import zlib from "node:zlib";
 import path from 'path';
@@ -218,7 +217,7 @@ router.post('/bad-words/add', requireAdmin, (req, res) => {
   try {
     db.prepare('INSERT INTO bad_words (word, created_at) VALUES (?, ?)').run(w, Date.now());
     res.json({ ok: true });
-  } catch (e) {
+  } catch {
     res.status(400).json({ error: '该词已存在' });
   }
 });
@@ -233,7 +232,7 @@ router.post('/bad-words/:id/delete', requireAdmin, (req, res) => {
 const NOTICE_FILE = path.join(__dirname, "notice.txt");
 router.get("/notice", requireAdmin, (req, res) => {
   try { res.json({ notice: fs.readFileSync(NOTICE_FILE, "utf8").trim() }); }
-  catch(e){ res.json({ notice: "" }); }
+  catch { res.json({ notice: "" }); }
 });
 router.post("/notice", requireAdmin, (req, res) => {
   const notice = String(req.body?.notice || "").slice(0, 500);
@@ -243,7 +242,6 @@ router.post("/notice", requireAdmin, (req, res) => {
 
 // ============ 下载统计（读 nginx 访问日志） ============
 const NGINX_LOG_DIR = '/var/log/nginx';
-const INSTALLER_RE = /^\/dl\/DakeMusic-(\d+\.\d+\.\d+(?:-beta)?)\.exe$/;
 const ANDROID_APK_RE = /^\/lyrise\/lila-[\w.\-]+\.apk$/;
 const PC_ARTIFACT_RE = /^\/dl\/(?:LyriseMusic|DakeMusic)-(\d+\.\d+\.\d+(?:-beta)?)(?:-[\w.-]+)?\.(exe|dmg|zip)$/;
 const MB = 1024 * 1024;
@@ -390,7 +388,7 @@ router.get('/lyrise-messages', requireAdmin, async (req, res) => {
     if (!r.ok) return res.status(502).json({ error: '留言服务异常 ' + r.status });
     const list = await r.json();
     res.json(Array.isArray(list) ? list.slice(0, 200) : []);
-  } catch (e) {
+  } catch {
     res.status(502).json({ error: '留言服务不可用' });
   }
 });
